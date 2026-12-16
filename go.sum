@@ -1,0 +1,6 @@
+gioui.org v0.9.0 h1:4u7XZwnb5kzQW91Nz/vR0wKD6LdW9CaVF96r3rfy4kc=
+gioui.org v0.9.0/go.mod h1:CjNig0wAhLt9WZxOPAusgFD8x8IRvqt26LdDBa3Jvao=
+github.com/gorilla/websocket v1.5.3 h1:saDtZ6Pbx/0u+bgYQ3q96pZgCzfhKXGPqt7kZ72aNNg=
+github.com/gorilla/websocket v1.5.3/go.mod h1:YR8l580nyteQvAITg2hZ9XVh4b55+EU/adAjf1fMHhE=
+github.com/robertpelloni/omnimesh v0.0.0-20261216161246-b3ddc792569f h1:P3n2QoPoARPYoCYRTJNyaYgB+uXmYkTxVk7qqu7cwv0=
+github.com/robertpelloni/omnimesh v0.0.0-20261216161246-b3ddc792569f/go.mod h1:E+YSgEfQuqiJRnD4DpMrhAhbU38RCBws331cQZbm9zo=

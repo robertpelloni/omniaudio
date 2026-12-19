@@ -89,9 +89,33 @@ Builder-prompt v3 is now governing (One UI by Default). Loop continues on
   build cycles apply.
 - Loop cadence unchanged: cron `c670803c` (`*/30 * * * *`), rounded from the
   directive's `/loop 29m`.
-- Gap extraction (Tier 3 baseline) continues: docs parity (`ROADMAP.md` /
-  `TODO.md` / `CHANGELOG.md` / `VERSION.md` still absent — the prompt's
-  documentation governance wants them), then honest incremental engine work.
+- Gap extraction (Tier 3 baseline) — **landed this cycle**: `VERSION.md`
+  (0.1.0-alpha), `CHANGELOG.md`, `TODO.md`, `ROADMAP.md`. First behavioral
+  audit found zero `TODO|FIXME|XXX|HACK|panic|not-implemented` markers in the
+  Go sources; remaining honest gaps recorded in `TODO.md` (CI, first external
+  consumer, `VISION.md`/`DEPLOY.md`/`IDEAS.md`, API freeze, race soak).
+
+### 3b. Builder-loop first pass on v3 (same cycle, after the transition record)
+
+Verified this pass (claims discipline):
+
+- **Edge CDP `:9222` — verified up.** Tab list shows `https://muse.ai/` (main
+  app, **not** an omniaudio thread) plus unrelated tabs. **Consensus gate
+  unused** — no omniaudio Muse.ai thread. Do not post into the main chat.
+- **Build/vet/test — verified green.** `go build ./...`, `go vet ./...`,
+  `go test ./... -count=1` → `ok github.com/robertpelloni/omniaudio` (0.48s),
+  `ok github.com/robertpelloni/omniaudio/signal` (0.09s). Go 1.27.5.
+- **Prompt pins — verified.** `prompt-cycle.txt` + `prompts.txt` both
+  13,446 bytes, SHA-256 `33c2adec…f2340` after all writes.
+- **`caught-up.done`** written to `bobbi-system\fleet\omniaudio\` (6 bytes,
+  `done`+CRLF) matching the sibling-lane format.
+- **`directives-pending.txt`** empty; v3 directive already acked in
+  `directives-acked.log` at `2026-12-19 02:56:54`.
+
+Commits this cycle (pushed to `origin/main`):
+- `c6686c7` transition: PROMPT ADOPTION v3 (prompt files + BUILDER-PROMPT
+  header + this report).
+- `e05bbc1` docs: 0.1.0-alpha governance docs (VERSION/CHANGELOG/TODO/ROADMAP).
 
 ### 4. Escalations to Robert (T3 / owner)
 

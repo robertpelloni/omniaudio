@@ -43,7 +43,8 @@ func (ap *AudioPlayer) SetSource(path string) {
 	if ap.source != path {
 		ap.source = path
 		changed = true
-		log.Printf("OmniAudioPlayer Go: Loaded audio source natively -> %s", path)
+		// Path is stored only; no file is opened or decoded yet (see TODO.md).
+		log.Printf("OmniAudioPlayer Go: Source set -> %s (path recorded, not decoded)", path)
 	}
 	ap.mu.Unlock()
 
@@ -63,7 +64,7 @@ func (ap *AudioPlayer) Play() {
 	if !ap.isPlaying {
 		ap.isPlaying = true
 		ap.mu.Unlock()
-		log.Println("OmniAudioPlayer Go: Streaming audio natively.")
+		log.Println("OmniAudioPlayer Go: Play state on (no output device attached; Process is still a no-op).")
 		ap.IsPlayingChanged.Emit(true)
 	} else {
 		ap.mu.Unlock()

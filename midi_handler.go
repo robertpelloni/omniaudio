@@ -7,7 +7,8 @@ import (
 	signal "github.com/robertpelloni/omniaudio/signal"
 )
 
-// MidiHandler represents hardware MIDI device interaction and NoteOn/NoteOff routing.
+// MidiHandler tracks a selected MIDI device and routes NoteOn/NoteOff calls.
+// It is a state machine only: no OS MIDI API is bound yet (see TODO.md).
 type MidiHandler struct {
 	mu            sync.Mutex
 	currentDevice string
@@ -45,7 +46,7 @@ func (mh *MidiHandler) SetCurrentDevice(device string) {
 		mh.currentDevice = device
 		changed = true
 		if device != "None" {
-			log.Printf("OmniMidiHandler Go: Connected hardware MIDI device: %s", device)
+			log.Printf("OmniMidiHandler Go: MIDI device selected -> %s (virtual; no OS MIDI I/O)", device)
 		}
 	}
 	mh.mu.Unlock()

@@ -22,11 +22,26 @@ Immediate tasks and bug fixes. Long-horizon milestones live in `ROADMAP.md`.
     state, so run 2+ timed out waiting for signals that never fire. Fix:
     reset `source`/`BPM`/`currentDevice` at test start alongside the signal
     reset. Verified green under `-race -count=3`.
+  - **[FIXED]** `audio_graph.Connect` was dead at process time:
+    `ProcessBlock` iterated the node map in nondeterministic order and never
+    read `links`. Fixed 2026-12-19: `ProcessBlock` now runs nodes in a
+    deterministic topological order derived from `Connect` edges (Kahn's
+    algorithm, name-tied, cycle fallback). Buffer routing between nodes is
+    still shared-buffer sequential, not per-link; recorded as a real gap below.
+  - **[FIXED]** I/O-boundary log lines claimed native hardware I/O that does
+    not exist (`audio_player.go`, `midi_handler.go`, `voice_engine.go`,
+    `mesh_bridge.go`, `midi_mesh.go`). Rewritten to state what the code
+    actually does (state machine, virtual device, buffer only).
   - **[NOTED]** `Signal.Emit` posts to the **global** EventLoop; tests share
     one loop via `GetEventLoop()`. Structural fix (per-host loop injection)
     parked in `IDEAS.md`. Not blocking: tests pass with the state resets.
-  - Remaining surfaces (`audio_graph`, `sequencer`, `spatial_audio`,
-    `voice_engine`, `dsp_*`, mesh adapters) **not yet walked** behaviorally.
+  - Remaining surfaces (`sequencer`, `spatial_audio`, `dsp_*`, mesh
+    adapters) **not yet walked** behaviorally. `audio_graph`,
+    `voice_engine`, `midi_handler`, `audio_player` walked 2026-12-19.
+  - **Gap: per-link buffer routing.** `Connect` defines processing *order*
+    only; every node sees the same shared buffer in sequence. True
+    per-edge buffers / fan-in mixing is a real architectural gap, not a
+    wording issue. Long-horizon: `ROADMAP.md`.
 - [ ] **First external consumer.** The README promises "no single consumer";
   nothing outside this repo has imported it yet. A real consumer (BQt
   re-import, a host app, or a test harness) is the honest test of the

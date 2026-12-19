@@ -248,3 +248,38 @@ None blocking this cycle. Non-blocking notes:
 
 - `prompt-cycle.txt` is the loop's governing prompt (per the owner directive). `prompts.txt` + `BUILDER-PROMPT.md` from origin are the published provenance copy. Both present deliberately; no duplication of build artifacts.
 - No QA probe scripts, no tooling-state noise, no other-lane dirty files in this repo at transition time.
+
+## 6. Builder-loop cycle (v3) - gap-extraction pass 1 (2026-12-19)
+
+**Verified deltas (checked live this pass):**
+
+1. **`AudioGraph.Connect` was dead at process time (P1, FIXED).**
+   `ProcessBlock` iterated the node map in nondeterministic order and never
+   read `links`. `Connect` recorded edges that nothing consumed. Fixed:
+   `ProcessBlock` now runs nodes in a deterministic topological order
+   derived from `Connect` edges (Kahn's algorithm, name-tied, cycle
+   fallback so no node is silently dropped). Verified green under
+   `go build` / `go vet` / `go test -race ./... -count=3` (ok omniaudio
+   2.830s, ok omniaudio/signal 1.167s).
+
+2. **I/O-boundary false claims (P2, FIXED).** Log lines and comments in
+   `audio_player.go`, `midi_handler.go`, `voice_engine.go`, `mesh_bridge.go`,
+   `midi_mesh.go` claimed native hardware I/O ("Streaming audio natively",
+   "Connected hardware MIDI device", "native hardware PCM capture",
+   "Reassemble remote PCM shards natively", "routes a peer's note into the
+   local Go synthesizer") that the code does not perform. Each rewritten to
+   state what the code actually does: state machine, virtual device, buffer
+   only, no-op with a TODO pointer. Read back after write.
+
+3. **Gap recorded (not fixed - long-horizon):** per-link buffer routing.
+   `Connect` now defines processing *order*, but every node still sees the
+   same shared buffer in sequence. True per-edge buffers / fan-in mixing is
+   an architectural gap, recorded in `TODO.md` Tier 1 and noted above.
+
+**Surfaces walked this pass:** `audio_graph`, `voice_engine`,
+`midi_handler`, `audio_player`, `mesh_bridge`, `midi_mesh`.
+**Still unwalked:** `sequencer`, `spatial_audio`, `dsp_*`, `cluster.go`.
+
+**Tier allocation this cycle:** Tier 1 gap audit (behavioral walk + two
+defect fixes), Tier 2 docs sync (CHANGELOG/TODO/report updated), Tier 3
+no new spike (baseline already landed earlier).

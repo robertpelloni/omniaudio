@@ -12,7 +12,7 @@ type MidiCommand struct {
 	Velocity int    `json:"velocity"`
 }
 
-// BroadcastMidiEvent sends a local hardware note to the Go mesh.
+// BroadcastMidiEvent publishes a note event to the Go mesh.
 func BroadcastMidiEvent(cmd MidiCommand) {
 	mesh := net.GetMeshNode()
 	payload := map[string]interface{}{
@@ -26,8 +26,8 @@ func BroadcastMidiEvent(cmd MidiCommand) {
 	log.Printf("OMNIMIDI Go: Local NoteOn broadcasted Note:%d", cmd.Note)
 }
 
-// HandleRemoteMidi routes a peer's note into the local Go synthesizer.
+// HandleRemoteMidi logs a peer's note event. Local synthesizer dispatch is
+// not wired yet (see TODO.md).
 func HandleRemoteMidi(peerID string, cmd MidiCommand) {
-	// Trigger the Go Synthesizer Node natively
 	log.Printf("OMNIMIDI Go: Received remote MIDI from %s - Note:%d", peerID, cmd.Note)
 }

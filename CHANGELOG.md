@@ -39,6 +39,18 @@ All notable changes to OmniAudio. Versions are owned by `VERSION.md`.
   service — stated honestly), `IDEAS.md` (parked pivots, including per-host
   EventLoop injection).
 
+### Fixed (gap-extraction pass 1)
+
+- **2026-12-19 `AudioGraph.Connect` was dead at process time.**
+  `ProcessBlock` iterated the node map in nondeterministic order and never
+  read `links`. It now runs nodes in a deterministic topological order
+  derived from `Connect` edges (Kahn's algorithm, name-tied, cycle fallback),
+  so links actually determine processing sequence.
+- **2026-12-19 I/O-boundary log lines claimed native hardware I/O that does
+  not exist** (`audio_player.go`, `midi_handler.go`, `voice_engine.go`,
+  `mesh_bridge.go`, `midi_mesh.go`). Rewritten to state what the code actually
+  does (state machine, virtual device, buffer only).
+
 ### Verified
 
 - `go build ./...`, `go vet ./...`, `go test ./...` green on Go 1.27.5

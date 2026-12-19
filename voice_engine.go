@@ -23,13 +23,14 @@ func GetVoiceEngine() *VoiceEngine {
 	return voiceInstance
 }
 
-// StartListening activates the Go-native microphone capture loop.
+// StartListening arms the capture buffer. No microphone is opened; callers
+// must push PCM bytes via PushData (see TODO.md).
 func (ve *VoiceEngine) StartListening() {
 	ve.mu.Lock()
 	defer ve.mu.Unlock()
 	ve.IsListening = true
 	ve.audioBuffer = make([]byte, 0)
-	log.Println("OmniVoice Go: Started native hardware PCM capture.")
+	log.Println("OmniVoice Go: Listening armed (buffer only; no capture device).")
 }
 
 // StopListening flushes the Go buffer and prepares for STT dispatch.
@@ -43,7 +44,7 @@ func (ve *VoiceEngine) StopListening() []byte {
 	return buf
 }
 
-// PushData is called by the hardware-interrupt goroutine.
+// PushData appends caller-supplied PCM bytes while listening.
 func (ve *VoiceEngine) PushData(data []byte) {
 	ve.mu.Lock()
 	defer ve.mu.Unlock()

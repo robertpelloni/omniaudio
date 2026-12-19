@@ -2,11 +2,15 @@
 
 > **Provenance.** This repo carries the canonical builder prompt (bob prompt #1),
 > as directed by Robert (Dec 18, 2026). The canonical text is **prompts.txt**
-> (13,170 bytes, SHA-256 eadb1ac0258f0b376a914ef4eb6907750c9671f63719e8f0fcd9b472d3c14e04)
-> — the current canonical edition, adopted by Robert on Dec 18, 2026 ("adopt
-> new prompt"), superseding the 10,181-byte first edition of the same day. It
-> is placed verbatim in the slot below; the same text sits in this repo's root
-> as `prompts.txt`, the standard file.
+> (13,446 bytes, SHA-256 33c2adec2c05d3bdb87b05061deee4af519aa06ceed6b3f7d92422ca3f9f2340)
+> — **v3, the current canonical edition** ("One UI by Default", Robert's Dec 18
+> FINAL ruling 22:41: one interface, nothing hidden under Advanced;
+> Simple/Advanced splits only case-by-case as ruled), superseding v2
+> (`eadb1ac0…3c14e04`, 13,170 LF bytes) and the 10,181-byte first edition of
+> the same day. The slot below still holds the superseded v2 text; the v3 text
+> is appended at the end of this file and is byte-identical to `prompts.txt` /
+> fleet `prompt-cycle.txt`. Hashes are LF-only — re-copy raw bytes and re-hash
+> after any Windows-side write.
 
 ## BASE PROMPT SLOT — BOB PROMPT #1
 

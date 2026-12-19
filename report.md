@@ -1,4 +1,115 @@
-# omniaudio — Fleet Transition Report (2026-12-18, PROMPT ADOPTION v2)
+# omniaudio — Fleet Transition Report
+
+> Relay document for the owning side chat. Written by the Muse fleet session for
+> project "omniaudio" on Robert Pelloni's machine (pink).
+
+---
+
+## 2026-12-19 — PROMPT ADOPTION v3 (Dec 18 2026, Robert's FINAL ruling 22:41)
+
+**Status: CAUGHT UP / MERGED / NO CONFLICTS**
+
+Owner directive (queued by the owning side chat): caught-up.done reset; next
+cycle runs the transition catch-up (1 get caught up, 2 sync merge, 3 builder
+loop). prompt-cycle.txt is now the canonical builder prompt **v3** — *One UI by
+Default*: one interface, nothing hidden under Advanced; Simple/Advanced splits
+only case-by-case as ruled. SHA-256
+`33c2adec2c05d3bdb87b05061deee4af519aa06ceed6b3f7d92422ca3f9f2340`.
+Consumed/acked in `directives-acked.log` at `2026-12-19 02:56:54`.
+
+### 1. GET CAUGHT UP — VERIFIED this session
+
+Sources read: `report.md` (v2 record below), `README.md`, project memory,
+session notes/checkpoint, fleet record (`bobbi-system\fleet\omniaudio\`),
+git log/status/branches, full tree listing.
+
+**Project:** OmniAudio — generic audio/DSP engine in Go. Graph, synthesis,
+sequencing, spatial audio, MIDI, voice, playback, DSP math/filters, master
+clock, player, `signal/` (Signal + EventLoop). Split from BQt `internal/audio`
+on 2026-12-16 @ `5c6e0cca`. Standalone, no UI toolkit, no single consumer.
+
+| Item | State | Evidence |
+|------|-------|----------|
+| HEAD at cycle start | `793012b` on `main`, clean tree | git status (verified) |
+| `origin/main` at cycle start | `b9fb973` — 1 commit ahead | git fetch (verified) |
+| Working tree at cycle start | clean — nothing uncommitted, no stashes | git status (verified) |
+| Governing prompt on disk | v2 `eadb1ac0…` 13,170 bytes (stale vs directive) | Get-FileHash (verified) |
+| Fleet `prompt-cycle.txt` | **already v3** `33c2adec…` 13,446 bytes | Get-FileHash (verified) |
+| `caught-up.done` | **absent** (reset for this transition) | dir listing (verified) |
+| `directives-pending.txt` | empty | read (verified) |
+| Core code + tests (split 2026-12-16) | committed, no code drift since | git log (verified) |
+| v2 transition (prompt install, cron `c670803c`, LF pin) | done last cycle | `report.md` below (verified) |
+
+**Done (carried forward):** split import of engine + `signal/`; README;
+v1 → v2 prompt lineage; `.gitattributes` LF pin on prompt files; builder-loop
+cron `c670803c` (`*/30 * * * *`).
+
+**In flight:** nothing. Tree was clean; no feature branches; no stashes.
+
+**Changed since last run:**
+- **Governing prompt replaced with v3** (One UI by Default — Robert's Dec 18
+  FINAL ruling 22:41). Supersedes v2 (`eadb1ac0…3c14e04`, 13,170 bytes) and
+  the Dec 18 first edition (10,181 bytes, `7ead75ea…`).
+- Incoming origin commit fast-forwarded: `b9fb973` appends the canonical
+  builder prompt v3 section to `BUILDER-PROMPT.md` (+105 lines).
+- Fleet `prompt-cycle.txt` was already at the v3 digest (pre-staged by the
+  owning side).
+
+### 2. SYNC MERGE
+
+- Tree clean before sync; nothing stranded, nothing overwritten. No stashes.
+- `git fetch origin`: `origin/main` ahead by **1 commit** (`b9fb973`).
+- `git merge --ff-only origin/main` → **fast-forward** `793012b..b9fb973`.
+  Additive only (`BUILDER-PROMPT.md` +105 lines, v3 section).
+  **No conflicts.**
+- Post-merge `prompt-cycle.txt` + `prompts.txt` were still at the v2 digest
+  (`eadb1ac0…`, 13,170 bytes). Copied the raw bytes of fleet `prompt-cycle.txt`
+  (v3) into both → SHA-256 **`33c2adec…f2340`**, 13,446 bytes, **verified**
+  (byte-exact match to the published pin). LF-only digest (`.gitattributes`
+  pin from the v2 cycle still in force).
+- `BUILDER-PROMPT.md` provenance header updated to name **v3** as the current
+  canonical (was stale at v2). Slot text remains the superseded v2; v3 text
+  is the appended section from origin, consistent with `prompts.txt`.
+- Post-merge HEAD = `main` = `origin/main` = `b9fb973` before the local
+  transition commit.
+
+**Conflicts: none.**
+
+### 3. BUILDER LOOP (on prompt-cycle.txt v3)
+
+Builder-prompt v3 is now governing (One UI by Default). Loop continues on
+`prompt-cycle.txt` / in-repo `prompts.txt` from this cycle.
+
+- **One UI by Default (v3 delta):** one interface, nothing hidden under
+  Advanced. Simple/Advanced splits only case-by-case as ruled per surface by
+  Robert. OmniAudio is currently a **headless engine library** — no UI surface
+  exists, so the One-UI / parity / dashboard / CDP route-crawl / white-label
+  sections remain **N/A** until a surface appears. Rule noted for when one does.
+- Scope gate: established project (code + tests since Dec 16 split) → normal
+  build cycles apply.
+- Loop cadence unchanged: cron `c670803c` (`*/30 * * * *`), rounded from the
+  directive's `/loop 29m`.
+- Gap extraction (Tier 3 baseline) continues: docs parity (`ROADMAP.md` /
+  `TODO.md` / `CHANGELOG.md` / `VERSION.md` still absent — the prompt's
+  documentation governance wants them), then honest incremental engine work.
+
+### 4. Escalations to Robert (T3 / owner)
+
+None blocking. Non-blocking notes carried from v2 (still true):
+1. **Line-ending pin:** Windows working-tree CRLF copies of prompt text will
+   not match the LF digest. Committed blobs and `.gitattributes`-pinned
+   `prompt-cycle.txt` / `prompts.txt` are canonical LF.
+2. No Muse.ai project thread identified for omniaudio consensus debates yet
+   (same gap as omniinput); consensus gate stays unused until one is named.
+
+---
+
+*Transition record complete: caught up / merged / no conflicts.*
+*Builder loop running on prompt-cycle.txt v3 (SHA-256 33c2adec…f2340).*
+
+---
+
+## 2026-12-18 — PROMPT ADOPTION v2
 
 > Relay document for the owning side chat. Written by the Muse fleet session for
 > project "omniaudio" on Robert Pelloni's machine (pink).

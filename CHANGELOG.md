@@ -19,7 +19,29 @@ All notable changes to OmniAudio. Versions are owned by `VERSION.md`.
   `prompts.txt`, `report.md`, `VERSION.md`, `CHANGELOG.md`, `TODO.md`,
   `ROADMAP.md`. Builder-prompt lineage v1 → v2 → v3 recorded in `report.md`.
 
+### Fixed
+
+- **2026-12-19 — data race in `midi_handler_test.go`** (found by
+  `go test -race`): the `CurrentDeviceChanged` callback wrote `emittedDevice`
+  *after* `wg.Done()`, so `wg.Wait()` did not synchronize the test's read.
+  Capture now happens inside `once.Do` before `Done`.
+- **2026-12-19 — singleton state leak broke `go test -count=N` (N>1).**
+  `AudioPlayer.SetSource`, `MasterClock.SetBpm`, and `MidiHandler.SetCurrentDevice`
+  correctly emit only on change, but the integration tests never reset the
+  singleton's state, so runs 2+ timed out waiting for signals that never
+  fired. Tests now reset `source` / `BPM` / `currentDevice` at start.
+
+### Added
+
+- **2026-12-19 — CI.** `.github/workflows/ci.yml`: build, vet, and
+  `go test -race -count=2 ./...` on push to `main` and on PRs.
+- **2026-12-19 — governance docs.** `VISION.md`, `DEPLOY.md` (library, not a
+  service — stated honestly), `IDEAS.md` (parked pivots, including per-host
+  EventLoop injection).
+
 ### Verified
 
 - `go build ./...`, `go vet ./...`, `go test ./...` green on Go 1.27.5
   (verified 2026-12-19, both `omniaudio` and `omniaudio/signal`).
+- `go test -race -count=3 ./...` green after the fixes above
+  (verified 2026-12-19).

@@ -4,14 +4,29 @@ Immediate tasks and bug fixes. Long-horizon milestones live in `ROADMAP.md`.
 
 ## Tier 1 — Core / High-Urgency
 
-- [ ] **Gap-extraction audit (first real pass).** Walk each surface
-  (`audio_graph`, `synthesizer`, `sequencer`, `spatial_audio`, `midi_handler`,
-  `voice_engine`, `audio_player`, `dsp_*`, `master_clock`, mesh adapters,
-  `signal/`) against the README's genericity claim: unfinished logic, fragile
-  paths, over-engineered abstractions, BQt-shaped assumptions that should be
-  generic. A grep for `TODO|FIXME|XXX|HACK|panic|not implemented` over the
-  2026-12-19 tree found **zero markers** — the audit is behavioral, not
-  marker-driven. Record findings here as they land.
+- [ ] **Gap-extraction audit (first real pass, started 2026-12-19).** Walk
+  each surface (`audio_graph`, `synthesizer`, `sequencer`, `spatial_audio`,
+  `midi_handler`, `voice_engine`, `audio_player`, `dsp_*`, `master_clock`,
+  mesh adapters, `signal/`) against the README's genericity claim: unfinished
+  logic, fragile paths, over-engineered abstractions, BQt-shaped assumptions
+  that should be generic. A grep for `TODO|FIXME|XXX|HACK|panic|not
+  implemented` over the 2026-12-19 tree found **zero markers** — the audit is
+  behavioral, not marker-driven. **First pass findings (verified under
+  `go test -race -count=3`):**
+  - **[FIXED]** Data race in `midi_handler_test.go`: `emittedDevice` was
+    written after `wg.Done()`, so `wg.Wait()` did not synchronize the read.
+    Caught by `go test -race`. Fix: capture inside `once.Do` before `Done`.
+  - **[FIXED]** Singleton state leak broke `go test -count=N` (N>1):
+    `AudioPlayer.SetSource`, `MasterClock.SetBpm`, `MidiHandler.SetCurrentDevice`
+    only emit on change (correct), but tests never reset the singleton's
+    state, so run 2+ timed out waiting for signals that never fire. Fix:
+    reset `source`/`BPM`/`currentDevice` at test start alongside the signal
+    reset. Verified green under `-race -count=3`.
+  - **[NOTED]** `Signal.Emit` posts to the **global** EventLoop; tests share
+    one loop via `GetEventLoop()`. Structural fix (per-host loop injection)
+    parked in `IDEAS.md`. Not blocking: tests pass with the state resets.
+  - Remaining surfaces (`audio_graph`, `sequencer`, `spatial_audio`,
+    `voice_engine`, `dsp_*`, mesh adapters) **not yet walked** behaviorally.
 - [ ] **First external consumer.** The README promises "no single consumer";
   nothing outside this repo has imported it yet. A real consumer (BQt
   re-import, a host app, or a test harness) is the honest test of the
@@ -20,25 +35,21 @@ Immediate tasks and bug fixes. Long-horizon milestones live in `ROADMAP.md`.
 ## Tier 2 — Active Supporting
 
 - [x] **Core docs parity** — `VERSION.md`, `CHANGELOG.md`, `TODO.md`,
-  `ROADMAP.md` written 2026-12-19 (builder-prompt documentation governance).
-  `README.md` remains the human-facing overview. Still open below the line:
-- [ ] **CI.** No workflow file runs `go build` / `go vet` / `go test` on
-  push. Add a minimal GitHub Actions (or equivalent) job so the green local
-  result is not the only gate.
-- [ ] **`DEPLOY.md` / `IDEAS.md` / `VISION.md`.** Governance wants these too.
-  `DEPLOY.md` is mostly N/A for a library (note that honestly in the file
-  rather than skipping it); `VISION.md` should state the engine's north star
-  beyond the README; `IDEAS.md` catches aggressive pivots so they don't rot
-  in chat logs.
+  `ROADMAP.md` written 2026-12-19. `README.md` remains the human-facing
+  overview.
+- [x] **CI** — `.github/workflows/ci.yml` (2026-12-19): build, vet,
+  `go test -race -count=2 ./...` on push to `main` and on PRs.
+- [x] **`VISION.md` / `DEPLOY.md` / `IDEAS.md`** written 2026-12-19.
+  `DEPLOY.md` is honest that this is a library, not a service.
 
 ## Tier 3 — Long-Horizon
 
 - [ ] **API freeze review.** Before v1.0, review exported names in the root
   package and `signal/` for accidental surface area. `juce_primitives.go`
-  naming (JUCE-modelled DSP) may want a generic alias story.
-- [ ] **Race-detector soak.** `concurrent_audio_graph_test.go` exists; run
-  `go test -race ./...` on a schedule (or in CI) so the concurrency claims
-  stay true.
+  naming (JUCE-modelled DSP) may want a generic alias story — see `IDEAS.md`.
+- [x] **Race-detector soak.** `go test -race ./...` run 2026-12-19 (found and
+  fixed one race; `-race -count=3` green after fixes). Wired into CI so it
+  runs on every push.
 - [ ] **Version tags.** Cut `v0.1.0` from `VERSION.md` once the first
   consumer lands.
 

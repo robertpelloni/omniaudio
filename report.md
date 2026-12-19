@@ -5,6 +5,50 @@
 
 ---
 
+## 2026-12-19 — Builder-loop cycle (v3) — race found & fixed, CI + governance docs
+
+**Status: verified deltas, pushed.** No pending directives. Tree clean at
+cycle start (`206dbea` = `origin/main`).
+
+### What changed (verified)
+
+| Delta | Evidence |
+|-------|----------|
+| **P0 data race fixed** in `midi_handler_test.go` | `go test -race` flagged it: `emittedDevice` written after `wg.Done()` (`midi_handler_test.go:36` vs read at `:54`). Capture moved inside `once.Do` before `Done`. |
+| **Singleton state leak fixed** in 3 integration tests | `go test -count=3` pre-existing failure (confirmed on stashed original tree: `TestAudioPlayerEventLoopIntegration`, `TestMasterClockEventLoopIntegration` timeout). Root cause: `SetSource`/`SetBpm`/`SetCurrentDevice` only emit on change (correct), but tests never reset singleton state, so run 2+ waited forever. Reset `source`/`BPM`/`currentDevice` at test start. |
+| **CI landed** | `.github/workflows/ci.yml` — build, vet, `go test -race -count=2 ./...` on push/PR. |
+| **Governance docs landed** | `VISION.md`, `DEPLOY.md`, `IDEAS.md` written. `DEPLOY.md` states honestly this is a library, not a service. |
+| **Gap-extraction first pass** | Recorded in `TODO.md`. Findings above are the verified part; `audio_graph`/`sequencer`/`spatial_audio`/`voice_engine`/`dsp_*`/mesh surfaces not yet walked. Per-host EventLoop injection parked in `IDEAS.md`. |
+
+### What was proven
+
+- `go build ./...` + `go vet ./...` — clean (verified).
+- `go test -race -count=3 ./...` — **green** after the fixes (verified):
+  `ok omniaudio 3.923s`, `ok omniaudio/signal 1.124s`.
+- Prompt pins unchanged and still exact: `prompt-cycle.txt` / `prompts.txt`
+  SHA-256 `33c2adec…f2340` (verified this cycle).
+- Pre-existing nature of the `-count=3` failure confirmed by stashing the
+  race fix and re-running on the original tree (verified — same 2 timeouts).
+
+### What is blocked / on whom
+
+- **Consensus gate unused** — still no Muse.ai side chat for omniaudio
+  (Edge CDP `:9222` shows `https://muse.ai/` main app only). Not blocking
+  this cycle: no architectural calls needed, only test/docs/CI work.
+- **First external consumer** (Tier 1) needs a host decision from Robert —
+  BQt re-import or another consumer is a call, not an autonomous step.
+- Remaining behavioral audit of the other surfaces is open work for the next
+  cycle (Tier 1 continues).
+
+### Commits pushed
+
+- `tests: fix data race in midi_handler_test.go (emittedDevice written after wg.Done)`
+- `tests: reset singleton state so go test -count=N is stable`
+- `ci: GitHub Actions build/vet/race gate`
+- `docs: VISION/DEPLOY/IDEAS + gap-extraction findings in TODO/CHANGELOG`
+
+---
+
 ## 2026-12-19 — PROMPT ADOPTION v3 (Dec 18 2026, Robert's FINAL ruling 22:41)
 
 **Status: CAUGHT UP / MERGED / NO CONFLICTS**

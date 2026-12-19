@@ -1,0 +1,4 @@
+# Canonical builder prompt identity is pinned by byte length + SHA-256.
+# Keep prompt files LF so the pin holds on Windows checkouts (core.autocrlf=true).
+prompt-cycle.txt text eol=lf
+prompts.txt text eol=lf

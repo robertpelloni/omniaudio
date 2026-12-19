@@ -15,7 +15,13 @@ func TestAudioPlayerEventLoopIntegration(t *testing.T) {
 
 	ap := GetAudioPlayer()
 
-	// Reset signals to prevent singleton pollution
+	// Reset signals and singleton state to prevent pollution across runs
+	// (go test -count=N). SetSource only emits on change, so a leftover
+	// source from a previous run would make this test time out waiting.
+	ap.mu.Lock()
+	ap.source = ""
+	ap.isPlaying = false
+	ap.mu.Unlock()
 	ap.SourceChanged = signal.NewSignal("SourceChanged")
 	ap.IsPlayingChanged = signal.NewSignal("IsPlayingChanged")
 

@@ -15,7 +15,13 @@ func TestMasterClockEventLoopIntegration(t *testing.T) {
 
 	mc := GetMasterClock()
 
-	// Reset signals to prevent singleton pollution across tests
+	// Reset signals and singleton state to prevent pollution across runs
+	// (go test -count=N). SetBpm/Start only emit on change, so leftover
+	// BPM/running state from a previous run would make this test time out.
+	mc.mu.Lock()
+	mc.BPM = 0
+	mc.IsRunning = false
+	mc.mu.Unlock()
 	mc.BpmChanged = signal.NewSignal("BpmChanged")
 	mc.IsRunningChanged = signal.NewSignal("IsRunningChanged")
 	mc.Beat = signal.NewSignal("Beat")

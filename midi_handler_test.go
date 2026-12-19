@@ -15,7 +15,12 @@ func TestMidiHandlerEventLoopIntegration(t *testing.T) {
 
 	mh := GetMidiHandler()
 
-	// Reset signals to prevent singleton pollution
+	// Reset signals and singleton state to prevent pollution across runs
+	// (go test -count=N). SetCurrentDevice only emits on change, so leftover
+	// device state from a previous run would make this test time out.
+	mh.mu.Lock()
+	mh.currentDevice = "None"
+	mh.mu.Unlock()
 	mh.CurrentDeviceChanged = signal.NewSignal("CurrentDeviceChanged")
 	mh.NoteReceived = signal.NewSignal("NoteReceived")
 
@@ -28,14 +33,16 @@ func TestMidiHandlerEventLoopIntegration(t *testing.T) {
 
 	mh.CurrentDeviceChanged.Connect(func(args ...interface{}) {
 		once.Do(func() {
+			// Capture the emitted value before wg.Done(): Done() must be the
+			// last shared-state write so Wait() synchronizes the reader.
 			defer wg.Done()
 			deviceChangedReceived = true
-		})
-		if len(args) > 0 {
-			if v, ok := args[0].(string); ok {
-				emittedDevice = v
+			if len(args) > 0 {
+				if v, ok := args[0].(string); ok {
+					emittedDevice = v
+				}
 			}
-		}
+		})
 	})
 
 	mh.SetCurrentDevice("Virtual MIDI 1")

@@ -52,7 +52,8 @@
 ## 3. Builder loop — adopted
 
 - `prompt-cycle.txt` written in-repo as the canonical builder prompt v2 (MASTER DIRECTIVE: AUTONOMOUS PORTFOLIO EXECUTION, PARITY-FIRST UI, & DUAL-AGENT QA).
-- The directive's `/loop 29m` is rounded to a 30-minute cron; the loop continues from the next cycle.
+- The directive's `/loop 29m` is rounded to a **30-minute** cron (`*/30 * * * *`), job `c670803c` — 29m does not divide the hour cleanly; 30m is the nearest clean cadence. The job's prompt points at `prompt-cycle.txt` (pinned by SHA-256) so the file stays the single source of truth.
+- Per the owner directive ("continue your loop on it from the next cycle"), this cycle is the transition only; builder-loop cycles start at the next cron tick.
 - Scope gate per the prompt: this is an established project (code + tests since Dec 16 split), so normal build cycles apply.
 - Parity-first Always-Show (Robert Dec 18) noted for future UI work; OmniAudio is currently a headless engine library, so UI parity rules apply only when a surface appears.
 - Gap extraction (Tier 3 baseline) for next cycles: docs parity (`ROADMAP.md`/`TODO.md`/`CHANGELOG.md`/`VERSION.md` absent — prompt's documentation governance wants them), then honest incremental engine work on top of the split baseline.

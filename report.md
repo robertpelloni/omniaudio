@@ -383,3 +383,47 @@ before this pass.
 **Tier allocation this cycle:** Tier 1 gap audit (final surface, two P1
 defect fixes + regression tests), Tier 2 docs sync (CHANGELOG/TODO/report),
 Tier 3 no new spike.
+
+## 9. Builder-loop cycle (v3) - gap-extraction pass 4: voice stealing (2026-12-19)
+
+Feature work off the recorded gap list (the audit itself closed in pass 3).
+Tree was clean at `3ce51e7` (in sync with origin) before this pass.
+
+**Implemented (verified):**
+
+1. **`Synthesizer` voice stealing (P1, FIXED).** `NoteOn` silently dropped
+   notes at the polyphony limit ("no voice stealing implemented yet"). It
+   now steals the oldest voice - lowest birth seq, assigned under the mutex
+   so the victim is deterministic - and logs which voice was evicted. The
+   voice count stays exactly at the limit; the newest note is never
+   discarded. Regression tests: `TestSynthesizer_VoiceStealingEvictsOldest`,
+   `TestSynthesizer_RetriggerDoesNotSteal` (retriggering an existing
+   channel+note must not steal a voice).
+
+2. **MIDI velocity-0 NoteOn is a NoteOff (P2, FIXED).** Standard MIDI
+   convention; previously the code started a zero-velocity voice that
+   occupied a polyphony slot while sounding silent. Test:
+   `TestSynthesizer_VelocityZeroIsNoteOff`.
+
+3. **Polyphony 0 accepts no voices (P2, FIXED).** With stealing landed, the
+   steal-from-empty-map path would have inserted a voice at polyphony 0.
+   Guarded. Test: `TestSynthesizer_ZeroPolyphonyAcceptsNothing`.
+
+**Note on an existing test:** `TestSynthesizerNoteOnOff` previously asserted
+the drop-at-limit behavior ("G should be ignored due to polyphony"). That
+assertion was the gap, not a contract - rewritten to assert stealing, since
+silently discarding a note-on is exactly what the gap extraction exists to
+remove.
+
+**Gaps still open (architectural, in `TODO.md` / `ROADMAP.md` M4):**
+per-link buffer routing / fan-in mixing; transport-driven sequencing
+(needs a disconnectable `Signal` or a transport owner); filter topology
+dedup (`FilterNode` TPT vs `BiquadFilter` RBJ).
+
+**Gate (verified):** `go build ./...` + `go vet ./...` clean;
+`go test -race ./... -count=2` -> ok omniaudio 2.132s / ok omniaudio/signal
+1.117s.
+
+**Tier allocation this cycle:** Tier 1 feature work (voice stealing + MIDI
+conformance, four regression tests), Tier 2 docs sync (CHANGELOG/TODO/
+ROADMAP/report), Tier 3 no new spike.

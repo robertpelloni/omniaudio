@@ -56,8 +56,6 @@ Known architectural gaps carried from the 2026-12-19 gap extraction
   disconnectable signal or a transport owner (`Signal.Connect` currently
   has no `Disconnect`, so auto-subscription would couple every Sequencer to
   the process-wide clock permanently).
-- **Voice stealing.** `Synthesizer.NoteOn` drops notes at the polyphony
-  limit. Oldest/lowest-velocity stealing is real missing DSP behavior.
 - **Filter topology dedup.** `dsp_math.FilterNode` (TPT) and
   `dsp_filters.BiquadFilter` (RBJ) both exist; only the biquad is mapped by
   the JUCE bridge. Pick one or keep both as named topologies.

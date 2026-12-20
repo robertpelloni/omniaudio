@@ -49,6 +49,12 @@ Immediate tasks and bug fixes. Long-horizon milestones live in `ROADMAP.md`.
     keyed on `(channel, note)`. `Process` also summed in map-range order
     (randomized) making float32 output nondeterministic; now snapshots
     voices in deterministic `(channel, note)` order.
+  - **[FIXED]** `Synthesizer` had no voice stealing (pass 4, 2026-12-19):
+    `NoteOn` silently dropped notes at the polyphony limit. It now steals
+    the oldest voice (lowest birth seq, deterministic) and logs the victim.
+    Also fixed: velocity-0 `NoteOn` is a NoteOff per MIDI convention
+    (previously started a zero-velocity voice); polyphony 0 accepts no
+    voices (previously the steal-from-empty path would have inserted one).
   - **[NOTED]** `Signal.Emit` posts to the **global** EventLoop; tests share
     one loop via `GetEventLoop()`. Structural fix (per-host loop injection)
     parked in `IDEAS.md`. Not blocking: tests pass with the state resets.
@@ -60,11 +66,6 @@ Immediate tasks and bug fixes. Long-horizon milestones live in `ROADMAP.md`.
     only; every node sees the same shared buffer in sequence. True
     per-edge buffers / fan-in mixing is a real architectural gap, not a
     wording issue. Long-horizon: `ROADMAP.md`.
-  - **Gap: no voice stealing.** `Synthesizer.NoteOn` drops notes at the
-    polyphony limit (logged, honestly). Oldest/lowest-velocity stealing is
-    a real feature gap, not a wording issue.
-  - **Gap: MIDI velocity-0 NoteOn is not treated as NoteOff.** Standard MIDI
-    convention; current code starts a zero-velocity voice instead.
   - **Gap: sequencer never ticks.** `Sequencer.TickBeat()` has no caller in
     the engine; `MasterClock.TickChan` is write-only (written, never read).
     `TickBeat` is documented as a manual driver. Auto-wiring

@@ -16,6 +16,9 @@ type Voice struct {
 	note     int
 	velocity float32
 	phase    float64
+	// seq is the monotonic birth order used for oldest-voice stealing.
+	// Unique per NoteOn, so the steal target is deterministic.
+	seq uint64
 }
 
 // voiceKey identifies a voice by MIDI channel + note. Keying on note alone
@@ -30,6 +33,7 @@ type Synthesizer struct {
 	mu               sync.Mutex
 	polyphony        int
 	activeNotes      map[voiceKey]*Voice
+	nextSeq          uint64
 	sampleRate       float64
 	PolyphonyChanged *signal.Signal
 }
@@ -73,30 +77,65 @@ func (s *Synthesizer) SetPolyphony(voices int) {
 }
 
 // NoteOn registers a new active note on the given channel.
-// If the voice limit is reached the note is dropped (no voice stealing yet).
+// At the polyphony limit the oldest voice is stolen to make room (logged).
+// A zero-velocity NoteOn is a NoteOff per MIDI convention.
 func (s *Synthesizer) NoteOn(channel, note, velocity int) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-
-	key := voiceKey{channel: channel, note: note}
-
-	if _, exists := s.activeNotes[key]; !exists && len(s.activeNotes) >= s.polyphony {
-		// Ignore if max polyphony reached (no voice stealing implemented yet)
-		log.Printf("OmniSynthesizer Go: Voice limit reached, ignoring NoteON")
+	// MIDI convention: NoteOn with velocity 0 is a NoteOff.
+	if velocity <= 0 {
+		s.NoteOff(channel, note)
 		return
 	}
 
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	// Polyphony of 0 accepts no voices (otherwise the steal-from-empty path
+	// below would insert anyway).
+	if s.polyphony <= 0 {
+		log.Printf("OmniSynthesizer Go: Polyphony is %d, ignoring NoteON", s.polyphony)
+		return
+	}
+
+	key := voiceKey{channel: channel, note: note}
+	_, exists := s.activeNotes[key]
+
+	if !exists && len(s.activeNotes) >= s.polyphony {
+		// Voice stealing: drop the oldest voice (lowest birth seq) so the
+		// newest note is never silently discarded at the limit.
+		stealKey := s.oldestVoiceKeyLocked()
+		steal := s.activeNotes[stealKey]
+		delete(s.activeNotes, stealKey)
+		log.Printf("OmniSynthesizer Go: Voice limit reached, stealing oldest voice (CH:%d NOTE:%d) for NOTE:%d",
+			steal.channel, steal.note, note)
+	}
+
+	s.nextSeq++
 	s.activeNotes[key] = &Voice{
 		channel:  channel,
 		note:     note,
 		velocity: float32(velocity) / 127.0,
 		phase:    0.0,
+		seq:      s.nextSeq,
 	}
 
 	// Post to the OmniAudio EventLoop so the log lands off the caller's thread.
 	signal.GetEventLoop().Post(func() {
 		log.Printf("OmniSynthesizer Go: Native Synthesis NoteON -> CH: %d NOTE: %d", channel, note)
 	})
+}
+
+// oldestVoiceKeyLocked returns the key of the voice with the lowest birth
+// seq. Caller must hold mu and there must be at least one voice.
+func (s *Synthesizer) oldestVoiceKeyLocked() voiceKey {
+	var oldest voiceKey
+	var oldestSeq uint64
+	first := true
+	for k, v := range s.activeNotes {
+		if first || v.seq < oldestSeq {
+			oldest, oldestSeq, first = k, v.seq, false
+		}
+	}
+	return oldest
 }
 
 // NoteOff removes the active note on the given channel.

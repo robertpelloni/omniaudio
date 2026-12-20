@@ -56,6 +56,15 @@ All notable changes to OmniAudio. Versions are owned by `VERSION.md`.
   tests cover cross-channel isolation and render determinism. Stale
   "BQt Event Loop" comments in `synthesizer.go` / `omni_gain.go` renamed to
   the OmniAudio EventLoop.
+- **2026-12-19 gap-extraction pass 4: `Synthesizer` voice stealing and
+  MIDI velocity-0.** `NoteOn` silently dropped notes at the polyphony limit
+  ("no voice stealing implemented yet"). It now steals the oldest voice
+  (lowest birth seq, deterministic) and logs the victim instead of
+  discarding the new note. Also: `NoteOn` with velocity 0 is now a NoteOff
+  per MIDI convention (previously it started a zero-velocity voice), and
+  polyphony 0 now accepts no voices (previously the steal-from-empty path
+  would have inserted one). Regression tests cover steal-oldest,
+  retrigger-does-not-steal, velocity-0-as-NoteOff, and zero polyphony.
 
 ### Added
 

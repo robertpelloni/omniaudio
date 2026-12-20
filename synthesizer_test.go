@@ -71,17 +71,25 @@ func TestSynthesizerNoteOnOff(t *testing.T) {
 
 	synth.NoteOn(1, 60, 100) // Middle C
 	synth.NoteOn(1, 64, 100) // E
-	synth.NoteOn(1, 67, 100) // G (should be ignored due to polyphony)
+	synth.NoteOn(1, 67, 100) // G - at the limit, steals the oldest voice (60)
 
 	synth.mu.Lock()
 	activeCount := len(synth.activeNotes)
+	_, has60 := synth.activeNotes[voiceKey{channel: 1, note: 60}]
+	_, has67 := synth.activeNotes[voiceKey{channel: 1, note: 67}]
 	synth.mu.Unlock()
 
 	if activeCount != 2 {
 		t.Errorf("Expected 2 active notes, got %d", activeCount)
 	}
+	if has60 {
+		t.Errorf("Expected note 60 to be stolen by note 67, but it is still active")
+	}
+	if !has67 {
+		t.Errorf("Expected newest note 67 to survive voice stealing")
+	}
 
-	synth.NoteOff(1, 60)
+	synth.NoteOff(1, 64)
 
 	synth.mu.Lock()
 	activeCount = len(synth.activeNotes)
@@ -179,5 +187,90 @@ func TestSynthesizer_ProcessIsDeterministic(t *testing.T) {
 		if a[i] != b[i] {
 			t.Fatalf("sample %d differs across identical renders (%f vs %f): voice order is nondeterministic", i, a[i], b[i])
 		}
+	}
+}
+
+// Voice stealing: at the polyphony limit the oldest voice (lowest birth seq)
+// is evicted, never the newest, and the voice count stays exactly at the limit.
+func TestSynthesizer_VoiceStealingEvictsOldest(t *testing.T) {
+	synth := NewSynthesizer()
+	synth.SetPolyphony(2)
+
+	synth.NoteOn(1, 60, 100) // oldest
+	synth.NoteOn(1, 64, 100)
+	synth.NoteOn(1, 67, 100) // must steal 60
+
+	synth.mu.Lock()
+	activeCount := len(synth.activeNotes)
+	_, has60 := synth.activeNotes[voiceKey{channel: 1, note: 60}]
+	_, has64 := synth.activeNotes[voiceKey{channel: 1, note: 64}]
+	_, has67 := synth.activeNotes[voiceKey{channel: 1, note: 67}]
+	synth.mu.Unlock()
+
+	if activeCount != 2 {
+		t.Fatalf("expected 2 voices at the limit, got %d", activeCount)
+	}
+	if has60 || !has64 || !has67 {
+		t.Fatalf("wrong steal victim: 60=%v 64=%v 67=%v (want 60 evicted, 64 and 67 held)", has60, has64, has67)
+	}
+}
+
+// Retriggering a note that is already sounding must not steal a voice.
+func TestSynthesizer_RetriggerDoesNotSteal(t *testing.T) {
+	synth := NewSynthesizer()
+	synth.SetPolyphony(2)
+
+	synth.NoteOn(1, 60, 100)
+	synth.NoteOn(1, 64, 100)
+	synth.NoteOn(1, 60, 127) // retrigger of an existing key
+
+	synth.mu.Lock()
+	activeCount := len(synth.activeNotes)
+	_, has60 := synth.activeNotes[voiceKey{channel: 1, note: 60}]
+	_, has64 := synth.activeNotes[voiceKey{channel: 1, note: 64}]
+	synth.mu.Unlock()
+
+	if activeCount != 2 {
+		t.Fatalf("retrigger stole a voice: expected 2, got %d", activeCount)
+	}
+	if !has60 || !has64 {
+		t.Fatalf("retrigger dropped the wrong voice (60=%v 64=%v)", has60, has64)
+	}
+}
+
+// MIDI convention: NoteOn with velocity 0 is a NoteOff.
+func TestSynthesizer_VelocityZeroIsNoteOff(t *testing.T) {
+	synth := NewSynthesizer()
+	synth.NoteOn(1, 60, 100)
+
+	synth.mu.Lock()
+	activeCount := len(synth.activeNotes)
+	synth.mu.Unlock()
+	if activeCount != 1 {
+		t.Fatalf("setup: expected 1 voice, got %d", activeCount)
+	}
+
+	synth.NoteOn(1, 60, 0)
+
+	synth.mu.Lock()
+	activeCount = len(synth.activeNotes)
+	synth.mu.Unlock()
+	if activeCount != 0 {
+		t.Fatalf("velocity-0 NoteOn should act as NoteOff, got %d voices", activeCount)
+	}
+}
+
+// Polyphony 0 accepts no voices (steal-from-empty would otherwise insert).
+func TestSynthesizer_ZeroPolyphonyAcceptsNothing(t *testing.T) {
+	synth := NewSynthesizer()
+	synth.SetPolyphony(0)
+
+	synth.NoteOn(1, 60, 100)
+
+	synth.mu.Lock()
+	activeCount := len(synth.activeNotes)
+	synth.mu.Unlock()
+	if activeCount != 0 {
+		t.Fatalf("polyphony 0 accepted %d voice(s), expected 0", activeCount)
 	}
 }

@@ -43,17 +43,28 @@ Immediate tasks and bug fixes. Long-horizon milestones live in `ROADMAP.md`.
     Notification" while signal-only) and `cluster.go` ("offloaded to Mesh
     Cluster" while `Broadcast` drops at zero peers). Logs now state intent
     and report real peer count.
+  - **[FIXED]** `Synthesizer` voice map keyed on note alone (pass 3,
+    2026-12-19): `channel` was accepted and ignored, so the same note on two
+    channels collapsed into one voice and either `NoteOff` killed it. Now
+    keyed on `(channel, note)`. `Process` also summed in map-range order
+    (randomized) making float32 output nondeterministic; now snapshots
+    voices in deterministic `(channel, note)` order.
   - **[NOTED]** `Signal.Emit` posts to the **global** EventLoop; tests share
     one loop via `GetEventLoop()`. Structural fix (per-host loop injection)
     parked in `IDEAS.md`. Not blocking: tests pass with the state resets.
-  - Remaining surface `synthesizer` voice allocation **not yet walked**
-    behaviorally. Walked so far: `audio_graph`, `voice_engine`, `midi_handler`,
-    `audio_player`, `mesh_bridge`, `midi_mesh`, `sequencer`, `spatial_audio`,
-    `dsp_math`, `dsp_filters`, `cluster.go`, `master_clock`.
+  - **All surfaces walked behaviorally** as of 2026-12-19 pass 3:
+    `audio_graph`, `voice_engine`, `midi_handler`, `audio_player`,
+    `mesh_bridge`, `midi_mesh`, `sequencer`, `spatial_audio`, `dsp_math`,
+    `dsp_filters`, `cluster.go`, `master_clock`, `synthesizer`.
   - **Gap: per-link buffer routing.** `Connect` defines processing *order*
     only; every node sees the same shared buffer in sequence. True
     per-edge buffers / fan-in mixing is a real architectural gap, not a
     wording issue. Long-horizon: `ROADMAP.md`.
+  - **Gap: no voice stealing.** `Synthesizer.NoteOn` drops notes at the
+    polyphony limit (logged, honestly). Oldest/lowest-velocity stealing is
+    a real feature gap, not a wording issue.
+  - **Gap: MIDI velocity-0 NoteOn is not treated as NoteOff.** Standard MIDI
+    convention; current code starts a zero-velocity voice instead.
   - **Gap: sequencer never ticks.** `Sequencer.TickBeat()` has no caller in
     the engine; `MasterClock.TickChan` is write-only (written, never read).
     `TickBeat` is documented as a manual driver. Auto-wiring

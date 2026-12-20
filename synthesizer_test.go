@@ -120,3 +120,64 @@ func TestSynthesizerProcessBlock(t *testing.T) {
 		t.Fatalf("Expected buffer to contain non-zero audio data after Process with active note")
 	}
 }
+
+// Regression: activeNotes was keyed on note alone, so the same note on two
+// channels shared one voice and either channel's NoteOff killed it.
+func TestSynthesizer_NotesAreIsolatedPerChannel(t *testing.T) {
+	synth := NewSynthesizer()
+	synth.SetPolyphony(8)
+
+	synth.NoteOn(1, 60, 100)
+	synth.NoteOn(2, 60, 100)
+
+	synth.mu.Lock()
+	activeCount := len(synth.activeNotes)
+	synth.mu.Unlock()
+	if activeCount != 2 {
+		t.Fatalf("same note on two channels: expected 2 voices, got %d", activeCount)
+	}
+
+	synth.NoteOff(1, 60)
+
+	synth.mu.Lock()
+	activeCount = len(synth.activeNotes)
+	synth.mu.Unlock()
+	if activeCount != 1 {
+		t.Fatalf("NoteOff on channel 1 killed the channel 2 voice: expected 1 remaining, got %d", activeCount)
+	}
+
+	// The surviving voice must still be the channel-2 one.
+	synth.mu.Lock()
+	_, ch2Alive := synth.activeNotes[voiceKey{channel: 2, note: 60}]
+	_, ch1Alive := synth.activeNotes[voiceKey{channel: 1, note: 60}]
+	synth.mu.Unlock()
+	if !ch2Alive || ch1Alive {
+		t.Fatalf("wrong survivor after cross-channel NoteOff (ch1=%v ch2=%v)", ch1Alive, ch2Alive)
+	}
+}
+
+// Regression: Process summed voices in map-range order. Go randomizes map
+// iteration, and float32 addition is order-dependent, so the same chord
+// could render differently run to run.
+func TestSynthesizer_ProcessIsDeterministic(t *testing.T) {
+	render := func() []float32 {
+		synth := NewSynthesizer()
+		synth.SetPolyphony(8)
+		synth.NoteOn(1, 60, 100)
+		synth.NoteOn(1, 64, 90)
+		synth.NoteOn(1, 67, 80)
+		synth.NoteOn(2, 72, 70)
+		synth.NoteOn(2, 76, 60)
+		buffer := make([]float32, 128)
+		synth.Process(buffer)
+		return buffer
+	}
+
+	a := render()
+	b := render()
+	for i := range a {
+		if a[i] != b[i] {
+			t.Fatalf("sample %d differs across identical renders (%f vs %f): voice order is nondeterministic", i, a[i], b[i])
+		}
+	}
+}

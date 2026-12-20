@@ -38,7 +38,7 @@ func (og *OmniGain) SetVolume(vol float32) {
 		og.GainChanged.Emit(vol)
 	}
 
-	// Post event to the unified BQt Event Loop for UI thread synchronization
+	// Post to the OmniAudio EventLoop so the log lands off the caller's thread.
 	signal.GetEventLoop().Post(func() {
 		log.Printf("OmniGain Go: Volume updated to %.2f", vol)
 	})

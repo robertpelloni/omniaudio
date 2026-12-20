@@ -333,3 +333,53 @@ before this pass.
 **Tier allocation this cycle:** Tier 1 gap audit (one P1 DSP defect fix +
 claims fixes + regression tests), Tier 2 docs sync (CHANGELOG/TODO/report),
 Tier 3 no new spike.
+
+## 8. Builder-loop cycle (v3) - gap-extraction pass 3 (2026-12-19)
+
+Final Tier 1 behavioral walk: `synthesizer` voice allocation (the last
+unwalked surface). Tree was clean at `f7f9c03` (in sync with origin)
+before this pass.
+
+**Defects found and fixed (verified):**
+
+1. **`Synthesizer` voice map was keyed on note alone (P1, FIXED).** The
+   `channel` argument to `NoteOn`/`NoteOff` was accepted and ignored:
+   `activeNotes` was `map[int]*Voice` keyed by note. The same note on two
+   channels collapsed into one voice, and either channel's `NoteOff`
+   killed it. Voices are now keyed on `(channel, note)` via a `voiceKey`
+   struct key. Regression test `TestSynthesizer_NotesAreIsolatedPerChannel`
+   pins cross-channel isolation.
+
+2. **`Synthesizer.Process` was nondeterministic (P1, FIXED).** Voices were
+   summed in Go map-range order, which Go randomizes per iteration, and
+   float32 addition is order-dependent - the same chord rendered
+   differently run to run. `Process` now snapshots the voices in
+   deterministic `(channel, note)` order before the sample loop.
+   Regression test `TestSynthesizer_ProcessIsDeterministic` renders the same
+   chord twice and requires bit-identical output.
+
+3. **Stale naming (P3, FIXED).** Comments in `synthesizer.go` and
+   `omni_gain.go` referred to the "unified BQt Event Loop for UI thread
+   synchronization"; the loop is OmniAudio's own `signal` package and there
+   is no UI thread. Reworded to state what the Post actually does.
+
+**Gaps recorded (not fixed - feature/architecture):**
+
+- No voice stealing: `NoteOn` drops notes at the polyphony limit (the log
+  says so honestly). Oldest/lowest-velocity stealing is real missing work.
+- MIDI velocity-0 NoteOn is not treated as NoteOff (standard MIDI
+  convention). Current code starts a zero-velocity voice.
+
+**Surfaces walked this pass:** `synthesizer` (the last one).
+**Coverage note:** all 13 engine surfaces are now behaviorally walked
+(`audio_graph`, `voice_engine`, `midi_handler`, `audio_player`,
+`mesh_bridge`, `midi_mesh`, `sequencer`, `spatial_audio`, `dsp_math`,
+`dsp_filters`, `cluster.go`, `master_clock`, `synthesizer`).
+
+**Gate (verified):** `go build ./...` + `go vet ./...` clean;
+`go test -race ./... -count=2` -> ok omniaudio 2.587s / ok omniaudio/signal
+1.147s.
+
+**Tier allocation this cycle:** Tier 1 gap audit (final surface, two P1
+defect fixes + regression tests), Tier 2 docs sync (CHANGELOG/TODO/report),
+Tier 3 no new spike.

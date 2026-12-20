@@ -3,6 +3,7 @@ package audio
 import (
 	"log"
 	"math"
+	"sort"
 	"sync"
 
 	signal "github.com/robertpelloni/omniaudio/signal"
@@ -11,14 +12,24 @@ import (
 // Synthesizer is the Go-native implementation of OmniSynthesizer.
 // It conforms to the AudioNode interface and manages polyphony and basic synthesis.
 type Voice struct {
+	channel  int
+	note     int
 	velocity float32
 	phase    float64
+}
+
+// voiceKey identifies a voice by MIDI channel + note. Keying on note alone
+// collides across channels (two channels holding the same note would share
+// one voice, and either channel's NoteOff would kill it).
+type voiceKey struct {
+	channel int
+	note    int
 }
 
 type Synthesizer struct {
 	mu               sync.Mutex
 	polyphony        int
-	activeNotes      map[int]*Voice
+	activeNotes      map[voiceKey]*Voice
 	sampleRate       float64
 	PolyphonyChanged *signal.Signal
 }
@@ -27,7 +38,7 @@ type Synthesizer struct {
 func NewSynthesizer() *Synthesizer {
 	return &Synthesizer{
 		polyphony:        8,
-		activeNotes:      make(map[int]*Voice),
+		activeNotes:      make(map[voiceKey]*Voice),
 		sampleRate:       44100.0,
 		PolyphonyChanged: signal.NewSignal("PolyphonyChanged"),
 	}
@@ -61,33 +72,41 @@ func (s *Synthesizer) SetPolyphony(voices int) {
 	}
 }
 
-// NoteOn registers a new active note.
+// NoteOn registers a new active note on the given channel.
+// If the voice limit is reached the note is dropped (no voice stealing yet).
 func (s *Synthesizer) NoteOn(channel, note, velocity int) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
-	if len(s.activeNotes) >= s.polyphony {
+	key := voiceKey{channel: channel, note: note}
+
+	if _, exists := s.activeNotes[key]; !exists && len(s.activeNotes) >= s.polyphony {
 		// Ignore if max polyphony reached (no voice stealing implemented yet)
 		log.Printf("OmniSynthesizer Go: Voice limit reached, ignoring NoteON")
 		return
 	}
 
-	s.activeNotes[note] = &Voice{velocity: float32(velocity) / 127.0, phase: 0.0}
+	s.activeNotes[key] = &Voice{
+		channel:  channel,
+		note:     note,
+		velocity: float32(velocity) / 127.0,
+		phase:    0.0,
+	}
 
-	// Post event to the unified BQt Event Loop for UI thread synchronization
+	// Post to the OmniAudio EventLoop so the log lands off the caller's thread.
 	signal.GetEventLoop().Post(func() {
 		log.Printf("OmniSynthesizer Go: Native Synthesis NoteON -> CH: %d NOTE: %d", channel, note)
 	})
 }
 
-// NoteOff removes an active note.
+// NoteOff removes the active note on the given channel.
 func (s *Synthesizer) NoteOff(channel, note int) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
-	delete(s.activeNotes, note)
+	delete(s.activeNotes, voiceKey{channel: channel, note: note})
 
-	// Post event to the unified BQt Event Loop for UI thread synchronization
+	// Post to the OmniAudio EventLoop so the log lands off the caller's thread.
 	signal.GetEventLoop().Post(func() {
 		log.Printf("OmniSynthesizer Go: Native Synthesis NoteOFF -> CH: %d NOTE: %d", channel, note)
 	})
@@ -102,13 +121,30 @@ func (s *Synthesizer) Process(buffer []float32) {
 		return // Nothing to synthesize
 	}
 
+	// Snapshot voices in deterministic (channel, note) order. Ranging the map
+	// directly is randomized per iteration, and float32 addition is
+	// order-dependent, so the same chord would render differently run to run.
+	keys := make([]voiceKey, 0, len(s.activeNotes))
+	for k := range s.activeNotes {
+		keys = append(keys, k)
+	}
+	sort.Slice(keys, func(i, j int) bool {
+		if keys[i].channel != keys[j].channel {
+			return keys[i].channel < keys[j].channel
+		}
+		return keys[i].note < keys[j].note
+	})
+	voices := make([]*Voice, len(keys))
+	for i, k := range keys {
+		voices[i] = s.activeNotes[k]
+	}
+
 	for i := 0; i < len(buffer); i++ {
 		var sample float32 = 0.0
 
 		// Render active notes as sine waves
-		for note, voice := range s.activeNotes {
-			// Midi note to frequency
-			freq := 440.0 * math.Pow(2.0, float64(note-69)/12.0)
+		for _, voice := range voices {
+			freq := 440.0 * math.Pow(2.0, float64(voice.note-69)/12.0)
 			sample += voice.velocity * float32(math.Sin(2.0*math.Pi*voice.phase))
 			voice.phase += freq / s.sampleRate
 			if voice.phase > 1.0 {

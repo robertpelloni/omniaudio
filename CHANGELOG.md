@@ -46,6 +46,16 @@ All notable changes to OmniAudio. Versions are owned by `VERSION.md`.
   logged "offloaded to Mesh Cluster" while `Broadcast` silently drops the
   payload at zero peers. Logs now state signal-only intent and report the
   actual peer count.
+- **2026-12-19 gap-extraction pass 3: `Synthesizer` voice map was keyed on
+  note alone.** The `channel` argument to `NoteOn`/`NoteOff` was accepted and
+  ignored, so the same note on two channels collapsed into one voice and
+  either channel's `NoteOff` killed it. Voices are now keyed on
+  `(channel, note)`. `Process` also summed voices in Go map-range order
+  (randomized), making float32 output nondeterministic run to run; it now
+  snapshots voices in deterministic `(channel, note)` order. Regression
+  tests cover cross-channel isolation and render determinism. Stale
+  "BQt Event Loop" comments in `synthesizer.go` / `omni_gain.go` renamed to
+  the OmniAudio EventLoop.
 
 ### Added
 

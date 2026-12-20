@@ -60,3 +60,47 @@ func TestEventLoopSynchronization(t *testing.T) {
 		t.Fatalf("Expected 3 events processed, got %d", len(results))
 	}
 }
+
+func TestEventLoopStopWaitsForRunExit(t *testing.T) {
+	el := GetEventLoop()
+
+	// Stop any loop left running by a previous test in this package.
+	el.Stop()
+
+	go el.Run()
+
+	// Post a task that outlives the Stop call so we can observe whether
+	// Stop waits for the loop goroutine to finish its batch and exit.
+	taskDone := make(chan struct{})
+	el.Post(func() {
+		time.Sleep(50 * time.Millisecond)
+		close(taskDone)
+	})
+
+	// Let the task start executing before requesting stop.
+	time.Sleep(10 * time.Millisecond)
+
+	el.Stop()
+
+	// If Stop returned before Run drained its batch and exited, taskDone
+	// would still be open here.
+	select {
+	case <-taskDone:
+		// Stop waited for in-flight work � the serialization contract holds.
+	default:
+		t.Fatal("Stop returned before the in-flight task completed; a zombie Run goroutine could overlap a restart")
+	}
+
+	// A restart after a clean stop must actually run (not no-op on a
+	// stale running flag).
+	restartRan := make(chan struct{})
+	el.Post(func() { close(restartRan) })
+	go el.Run()
+	defer el.Stop()
+
+	select {
+	case <-restartRan:
+	case <-time.After(1 * time.Second):
+		t.Fatal("Restarted EventLoop did not process a posted task")
+	}
+}

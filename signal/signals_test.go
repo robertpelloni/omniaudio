@@ -8,6 +8,12 @@ import (
 
 func TestSignalEmission(t *testing.T) {
 	sig := NewSignal("TestSignal")
+	el := GetEventLoop()
+
+	// Emit posts to the global EventLoop; the loop must be running for the
+	// slot to execute. Start it here so this test is self-contained.
+	go el.Run()
+	defer el.Stop()
 
 	var wg sync.WaitGroup
 	receivedVal := 0

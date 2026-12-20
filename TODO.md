@@ -68,14 +68,23 @@ Immediate tasks and bug fixes. Long-horizon milestones live in `ROADMAP.md`.
     both: `CalculatePan(x float64)`, `SetScreenWidth(width float64)`, and
     the Play APIs drop `y`. Screen coordinates are now honest about what
     the engine actually uses.
+  - **[FIXED]** `signal/event_loop.go` restart race (pass 7, 2026-12-20):
+    `Stop()` was non-blocking, so a `Stop()` + `Run()` restart could leave
+    the old loop goroutine mid-batch while the new one started draining the
+    same queue — two goroutines running tasks concurrently, breaking the
+    serialized-execution contract. `Stop()` now waits (via a `done` channel)
+    for `Run()` to fully exit before returning. `TestEventLoopStopWaitsForRunExit`
+    pins the contract. `TestSignalEmission` was also relying on a previous
+    test's leftover running loop; it now starts its own.
   - **[NOTED]** `Signal.Emit` posts to the **global** EventLoop; tests share
     one loop via `GetEventLoop()`. Structural fix (per-host loop injection)
     parked in `IDEAS.md`. Not blocking: tests pass with the state resets.
-  - **All surfaces walked behaviorally** as of 2026-12-19 pass 3
+  - **All surfaces walked behaviorally** as of 2026-12-20 pass 7
     (`dsp_math.go` since deleted in pass 5):
     `audio_graph`, `voice_engine`, `midi_handler`, `audio_player`,
     `mesh_bridge`, `midi_mesh`, `sequencer`, `spatial_audio`,
-    `dsp_filters`, `cluster.go`, `master_clock`, `synthesizer`.
+    `dsp_filters`, `cluster.go`, `master_clock`, `synthesizer`,
+    `signal/event_loop`.
   - **Gap: per-link buffer routing.** `Connect` defines processing *order*
     only; every node sees the same shared buffer in sequence. True
     per-edge buffers / fan-in mixing is a real architectural gap, not a

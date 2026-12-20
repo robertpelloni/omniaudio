@@ -502,3 +502,45 @@ cannot be verified against the correct thread and is therefore not run.
 **Tier allocation this cycle:** Tier 1 gap closure (dead parameter +
 dead field removed), Tier 2 docs sync (CHANGELOG/TODO/report), Tier 3 no
 new spike.
+
+## 12. Builder-loop cycle (v3) - gap-extraction pass 7: EventLoop restart race (2026-12-20)
+
+**What changed (verified):** `signal/event_loop.go` restart semantics walked
+behaviorally and one real race fixed.
+
+- **Walk result:** the EventLoop is sound in its main paths (singleton via
+  `sync.Once`, queue drain under mutex with tasks run outside the lock,
+  `Stop()` idempotent, `Run()` prevents double-start, wakeup is non-blocking).
+  The earlier "restart bug" hypothesis (disproven in cycle 1) is confirmed
+  gone. But the walk found a narrower hazard the hypothesis missed.
+- **Race fixed:** `Stop()` was non-blocking. A `Stop()` + `Run()` restart
+  (the exact pattern `sequencer_test.go` uses) could leave the old loop
+  goroutine mid-batch while the new `Run()` started draining the same queue
+  — two goroutines executing tasks concurrently, breaking the
+  serialized-execution contract. `Stop()` now waits for `Run()` to fully
+  exit via a `done` channel before returning.
+- **Test fragility fixed:** `TestSignalEmission` relied on a previous test
+  leaving the global loop running. It now starts its own.
+- **New test:** `TestEventLoopStopWaitsForRunExit` pins that `Stop()` blocks
+  until in-flight work completes and that a restart actually runs.
+
+**Claims discipline:** the race window was narrow (benign in the common
+case: each task still ran exactly once) but the serialization contract is
+real and `sequencer_test.go` exercises the restart path. The fix is a
+behavior change to `Stop()` (now blocking); callers must not call `Stop()`
+from a posted task (documented on the method).
+
+**Gate (verified):** `go build ./...` + `go vet ./...` clean;
+`go test -race ./... -count=2` -> ok omniaudio 2.122s / ok omniaudio/signal
+1.223s.
+
+**Gaps still open (architectural, in `TODO.md` / `ROADMAP.md` M4):**
+per-link buffer routing / fan-in mixing; transport-driven sequencing
+(needs a disconnectable `Signal` or a transport owner). Both need the
+Muse.ai consensus gate. Edge CDP Muse.ai tab is "(6) Chat - Bobbi" with no
+omniaudio thread marker — gate not run (thread context unverifiable per
+directive section 2).
+
+**Tier allocation this cycle:** Tier 1 gap closure (behavioral walk + race
+fix + test fragility fix), Tier 2 docs sync (CHANGELOG/TODO/report),
+Tier 3 no new spike.

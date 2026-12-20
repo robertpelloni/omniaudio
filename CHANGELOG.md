@@ -80,6 +80,15 @@ All notable changes to OmniAudio. Versions are owned by `VERSION.md`.
   and field: `CalculatePan(x float64)`, `SetScreenWidth(width float64)`,
   and the `PlaySpatialClick` / `PlaySpatialNotification` APIs drop `y`.
   Screen coordinates are now honest about what the engine actually uses.
+- **2026-12-20 gap-extraction pass 7: `signal/event_loop.go` restart race.**
+  `Stop()` was non-blocking, so `Stop()` + `Run()` could leave the previous
+  loop goroutine mid-batch while the new one started draining the same
+  queue — two goroutines executing tasks concurrently, breaking the
+  serialized-execution contract. `Stop()` now waits for `Run()` to fully
+  exit (via a `done` channel) before returning. Regression test
+  `TestEventLoopStopWaitsForRunExit` pins the contract.
+  `TestSignalEmission` also relied on a prior test's leftover running loop;
+  it now starts its own.
 
 ### Added
 

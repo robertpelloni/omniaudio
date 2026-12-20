@@ -13,6 +13,7 @@ type EventLoop struct {
 	quit   chan struct{}
 	wakeup chan struct{}
 	running bool
+	done   chan struct{} // closed when Run() exits
 }
 
 var (
@@ -47,6 +48,9 @@ func (el *EventLoop) Post(task func()) {
 
 // Run blocks and processes events continuously.
 // It is intended to run as the core orchestration thread for the audio engine.
+// Only one Run loop is active at a time; a concurrent Run call returns
+// immediately. Stop waits for Run to fully exit before returning, so a
+// subsequent Run call cannot overlap with a zombie predecessor.
 func (el *EventLoop) Run() {
 	el.mu.Lock()
 	if el.running {
@@ -56,8 +60,12 @@ func (el *EventLoop) Run() {
 	el.running = true
 	// Reset quit channel to allow restarting
 	el.quit = make(chan struct{})
+	el.done = make(chan struct{})
 	quit := el.quit
+	done := el.done
 	el.mu.Unlock()
+
+	defer close(done)
 
 	log.Println("OmniAudio Event Loop starting...")
 
@@ -78,15 +86,22 @@ func (el *EventLoop) Run() {
 	}
 }
 
-// Stop signals the EventLoop to stop processing and exit the Run loop.
+// Stop signals the EventLoop to stop processing and exits the Run loop.
+// Stop blocks until Run has fully returned, so a subsequent Run call starts
+// cleanly without overlapping the previous loop goroutine. Do not call Stop
+// from a task posted to this EventLoop — that deadlocks by construction.
 func (el *EventLoop) Stop() {
 	el.mu.Lock()
-	defer el.mu.Unlock()
 
 	if !el.running {
+		el.mu.Unlock()
 		return
 	}
 	el.running = false
 
 	close(el.quit)
+	done := el.done
+	el.mu.Unlock()
+
+	<-done
 }

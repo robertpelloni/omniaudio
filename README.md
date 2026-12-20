@@ -33,8 +33,7 @@ toolkit repos — and it was never UI. It just lived in one.
 
 ## Contents
 
-- Audio graph: `audio_graph.go`, `omni_gain.go`, `dsp_filters.go`,
-  `dsp_math.go`
+- Audio graph: `audio_graph.go`, `omni_gain.go`, `dsp_filters.go`
 - Synthesis & sequencing: `synthesizer.go`, `sequencer.go`,
   `master_clock.go`, `voice_engine.go`
 - Spatial & playback: `spatial_audio.go`, `audio_player.go`

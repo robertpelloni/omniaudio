@@ -94,6 +94,13 @@ All notable changes to OmniAudio. Versions are owned by `VERSION.md`.
   purely internal to `Synthesizer`); `DSPTask` deleted (exported struct with
   zero call sites). Remaining JUCE naming in `juce_primitives.go` is a
   deliberate alias-story pivot, parked in `IDEAS.md`.
+- **2026-12-20 gap-extraction pass 9: `Signal.Disconnect`.** `Signal` had no
+  detach path — `Connect` appended listeners permanently, so any
+  auto-subscription (e.g. sequencer-to-clock) would couple components to
+  the process-wide EventLoop forever. `Connect` now returns a listener ID;
+  `Disconnect(id)` removes that listener for future emits. Backward-
+  compatible: existing `Connect` call sites can ignore the return value.
+  Regression test `TestSignalDisconnect` pins the contract.
 
 ### Added
 

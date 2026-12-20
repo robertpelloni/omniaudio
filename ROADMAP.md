@@ -53,9 +53,9 @@ Known architectural gaps carried from the 2026-12-19 gap extraction
   sequence. True per-edge buffers is a real architecture change.
 - **Transport-driven sequencing.** `Sequencer.TickBeat()` has no engine
   caller and `MasterClock.TickChan` is write-only. Wiring them needs a
-  disconnectable signal or a transport owner (`Signal.Connect` currently
-  has no `Disconnect`, so auto-subscription would couple every Sequencer to
-  the process-wide clock permanently).
+  transport owner or auto-wiring with explicit teardown. `Signal.Disconnect`
+  (pass 9) provides the detach path; the remaining design choice is
+  transport-owner vs. auto-wire-with-teardown.
 
 ## Non-goals
 

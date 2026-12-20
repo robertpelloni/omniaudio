@@ -584,3 +584,38 @@ gate not run (thread context unverifiable per directive section 2).
 cleanup work so far-off initiative stays warm), Tier 2 docs sync
 (CHANGELOG/TODO/report), Tier 1 no new gap (remaining gaps are
 architecture-gated).
+
+## 14. Builder-loop cycle (v3) - gap-extraction pass 9: Signal.Disconnect (2026-12-20)
+
+**What changed (verified):** `signal.Signal` gains a detach path. This is the
+"disconnectable signal" prerequisite that the sequencer-wiring gap has
+needed since pass 2.
+
+- **`Connect` returns a listener ID** (uint64). Existing call sites that
+  ignore the return value are unaffected (Go discards unused returns).
+- **`Disconnect(id) bool`** removes that listener for future emits. Returns
+  false for unknown/already-removed IDs (no-op). Listeners already posted
+  to the EventLoop still run — disconnect is future-facing.
+- **Internal design:** listeners are now `[]listenerEntry{id, fn}` instead
+  of `[]func`, preserving deterministic emit order (no map iteration).
+- **New test:** `TestSignalDisconnect` pins that a disconnected listener
+  does not fire, a double-Disconnect is a no-op, and removing all listeners
+  silences the signal.
+
+**Claims discipline:** this is an additive API (new method + a return value
+on an existing one), not the sequencer-wiring decision itself. The TODO/ROADMAP
+claims that "Signal.Connect has no Disconnect" are updated in the same
+commit. The remaining design choice (transport owner vs. auto-wire-with-
+teardown) is still open and still architecture-gated.
+
+**Gate (verified):** `go build ./...` + `go vet ./...` clean;
+`go test -race ./... -count=2` -> ok omniaudio 2.838s / ok omniaudio/signal
+3.725s.
+
+**Gaps still open (architectural):** per-link buffer routing; transport-
+driven sequencing (now has the detach primitive it needs — remaining
+choice is transport owner vs. auto-wire). Both need the Muse.ai consensus
+gate. No omniaudio thread on Edge CDP at cycle start.
+
+**Tier allocation this cycle:** Tier 3 baseline (architectural hook that
+unblocks a Tier 1 gap), Tier 2 docs sync (CHANGELOG/TODO/ROADMAP/report).

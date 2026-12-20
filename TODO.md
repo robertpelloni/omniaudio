@@ -92,10 +92,12 @@ Immediate tasks and bug fixes. Long-horizon milestones live in `ROADMAP.md`.
   - **Gap: sequencer never ticks.** `Sequencer.TickBeat()` has no caller in
     the engine; `MasterClock.TickChan` is write-only (written, never read).
     `TickBeat` is documented as a manual driver. Auto-wiring
-    `MasterClock.Beat -> TickBeat` is deliberately not done: `Signal.Connect`
-    has no `Disconnect`, so an auto-subscription would couple every
-    `Sequencer` to the process-wide clock permanently. Needs a transport
-    owner or a disconnectable signal. Long-horizon: `ROADMAP.md`.
+    `MasterClock.Beat -> TickBeat` is deliberately not done: without a
+    detach path, an auto-subscription would couple every `Sequencer` to the
+    process-wide clock permanently. `Signal.Disconnect` (pass 9) now provides
+    that detach path; the remaining decision is whether to auto-wire with
+    explicit teardown or introduce a transport owner. Long-horizon:
+    `ROADMAP.md`.
 - [ ] **First external consumer.** The README promises "no single consumer";
   nothing outside this repo has imported it yet. A real consumer (BQt
   re-import, a host app, or a test harness) is the honest test of the

@@ -52,7 +52,7 @@ func (sa *SpatialAudio) CalculatePan(x, y float64) float32 {
 
 func (sa *SpatialAudio) PlaySpatialClick(deviceId string, x, y float64, volume float64) {
 	pan := sa.CalculatePan(x, y)
-	log.Printf("OmniSpatialAudio Go: Playing Click for %s at Pan: %f", deviceId, pan)
+	log.Printf("OmniSpatialAudio Go: Click intent for %s at Pan: %f (signal only; no output device attached)", deviceId, pan)
 
 	// Dispatch via unified EventLoop
 	sa.PlayClick.Emit(deviceId, pan, volume)
@@ -60,7 +60,7 @@ func (sa *SpatialAudio) PlaySpatialClick(deviceId string, x, y float64, volume f
 
 func (sa *SpatialAudio) PlaySpatialNotification(deviceId string, x, y float64, soundPath string) {
 	pan := sa.CalculatePan(x, y)
-	log.Printf("OmniSpatialAudio Go: Playing Notification %s for %s at Pan: %f", soundPath, deviceId, pan)
+	log.Printf("OmniSpatialAudio Go: Notification intent %s for %s at Pan: %f (signal only; no output device attached)", soundPath, deviceId, pan)
 
 	// Dispatch via unified EventLoop
 	sa.PlayNotification.Emit(deviceId, soundPath, pan)

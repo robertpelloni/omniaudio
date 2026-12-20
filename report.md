@@ -283,3 +283,53 @@ None blocking this cycle. Non-blocking notes:
 **Tier allocation this cycle:** Tier 1 gap audit (behavioral walk + two
 defect fixes), Tier 2 docs sync (CHANGELOG/TODO/report updated), Tier 3
 no new spike (baseline already landed earlier).
+
+## 7. Builder-loop cycle (v3) - gap-extraction pass 2 (2026-12-19)
+
+Continuation of the Tier 1 behavioral gap audit on the surfaces left
+unwalked after pass 1. Tree was clean at `6606792` (in sync with origin)
+before this pass.
+
+**Defects found and fixed (verified):**
+
+1. **`BiquadFilter` was not a biquad (P1, FIXED).** `ProcessBlock` fed
+   *inputs* back instead of outputs and had no `b0` term - an FIR
+   masquerading as a biquad. `SetType` / `SetCutoff` / `SetResonance` never
+   recomputed coefficients (silent DSP no-ops: changing cutoff or type left
+   the filter mathematically unchanged). `SetLowPass` used a non-RBJ `b1`
+   (`(1-cos)/2` instead of `1-cos`). `NewBiquadFilter` shipped `a0=0`, so the
+   first `Process` before any setter divided by zero. Now an RBJ-cookbook
+   biquad in Direct Form I (normalized coefficients, x/y delay state),
+   seeded in the constructor, recomputed from every setter. Regression
+   tests added in `dsp_filters_test.go`: type/cutoff/resonance
+   recomputation, DC blocking, 10 kHz attenuation through a 200 Hz lowpass,
+   and state continuity across split `ProcessBlock` calls. The old suite
+   only asserted `buffer[0] != 1.0` after one Process, which held even with
+   the broken FIR math.
+
+2. **False claims (P2, FIXED).** `spatial_audio.go` logged "Playing
+   Click/Notification" while only computing pan and emitting a signal;
+   `cluster.go` logged "DSP Task offloaded to Mesh Cluster" while
+   `MeshNode.Broadcast` silently drops the payload at zero peers. Logs now
+   state signal-only intent and report the actual peer count.
+
+**Gaps recorded (not fixed - architectural):**
+
+- Sequencer never ticks: `TickBeat()` has no caller, `MasterClock.TickChan`
+  is write-only. Auto-wiring is blocked on `Signal.Connect` having no
+  `Disconnect` (permanent coupling to the process-wide clock).
+- Duplicate filter implementations: `dsp_math.FilterNode` (TPT) vs
+  `dsp_filters.BiquadFilter` (RBJ). Only the latter is mapped by the JUCE
+  bridge; `FilterNode` has no caller outside its own test.
+
+**Surfaces walked this pass:** `sequencer`, `spatial_audio`, `dsp_math`,
+`dsp_filters`, `master_clock`, `cluster.go`.
+**Still unwalked:** `synthesizer` voice allocation.
+
+**Gate (verified):** `go build ./...` + `go vet ./...` clean;
+`go test -race ./... -count=2` -> ok omniaudio 1.930s / ok omniaudio/signal
+1.079s.
+
+**Tier allocation this cycle:** Tier 1 gap audit (one P1 DSP defect fix +
+claims fixes + regression tests), Tier 2 docs sync (CHANGELOG/TODO/report),
+Tier 3 no new spike.

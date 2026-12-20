@@ -59,6 +59,12 @@ func (s *Sequencer) Stop() {
 	s.IsPlayingChanged.Emit(false)
 }
 
+// TickBeat advances the sequencer one beat and emits Beat.
+// This is a manual driver: nothing in the engine calls it automatically.
+// A caller (transport, clock adapter, test) must invoke it on the beat.
+// Wiring MasterClock.Beat -> TickBeat is deliberately not done here because
+// Signal.Connect has no matching Disconnect, so an auto-subscription would
+// couple every Sequencer to the process-wide clock permanently.
 func (s *Sequencer) TickBeat() {
 	s.Beat.Emit()
 }

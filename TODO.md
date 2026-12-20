@@ -32,16 +32,41 @@ Immediate tasks and bug fixes. Long-horizon milestones live in `ROADMAP.md`.
     not exist (`audio_player.go`, `midi_handler.go`, `voice_engine.go`,
     `mesh_bridge.go`, `midi_mesh.go`). Rewritten to state what the code
     actually does (state machine, virtual device, buffer only).
+  - **[FIXED]** `BiquadFilter` was not a biquad (pass 2, 2026-12-19):
+    `ProcessBlock` fed inputs back instead of outputs and had no `b0`
+    (FIR in disguise); `SetType`/`SetCutoff`/`SetResonance` never recomputed
+    coefficients; `NewBiquadFilter` shipped `a0=0` (div-by-zero on first
+    `Process`). Now RBJ-cookbook Direct Form I with a seeded constructor and
+    recomputation from every setter. Regression tests added
+    (`dsp_filters_test.go`).
+  - **[FIXED]** False claims in `spatial_audio.go` ("Playing Click/
+    Notification" while signal-only) and `cluster.go` ("offloaded to Mesh
+    Cluster" while `Broadcast` drops at zero peers). Logs now state intent
+    and report real peer count.
   - **[NOTED]** `Signal.Emit` posts to the **global** EventLoop; tests share
     one loop via `GetEventLoop()`. Structural fix (per-host loop injection)
     parked in `IDEAS.md`. Not blocking: tests pass with the state resets.
-  - Remaining surfaces (`sequencer`, `spatial_audio`, `dsp_*`, mesh
-    adapters) **not yet walked** behaviorally. `audio_graph`,
-    `voice_engine`, `midi_handler`, `audio_player` walked 2026-12-19.
+  - Remaining surface `synthesizer` voice allocation **not yet walked**
+    behaviorally. Walked so far: `audio_graph`, `voice_engine`, `midi_handler`,
+    `audio_player`, `mesh_bridge`, `midi_mesh`, `sequencer`, `spatial_audio`,
+    `dsp_math`, `dsp_filters`, `cluster.go`, `master_clock`.
   - **Gap: per-link buffer routing.** `Connect` defines processing *order*
     only; every node sees the same shared buffer in sequence. True
     per-edge buffers / fan-in mixing is a real architectural gap, not a
     wording issue. Long-horizon: `ROADMAP.md`.
+  - **Gap: sequencer never ticks.** `Sequencer.TickBeat()` has no caller in
+    the engine; `MasterClock.TickChan` is write-only (written, never read).
+    `TickBeat` is documented as a manual driver. Auto-wiring
+    `MasterClock.Beat -> TickBeat` is deliberately not done: `Signal.Connect`
+    has no `Disconnect`, so an auto-subscription would couple every
+    `Sequencer` to the process-wide clock permanently. Needs a transport
+    owner or a disconnectable signal. Long-horizon: `ROADMAP.md`.
+  - **Gap: duplicate filter implementations.** `dsp_math.FilterNode` (TPT
+    state-variable, "OmniFilter-Go") and `dsp_filters.BiquadFilter` (RBJ
+    biquad, "OmniFilter") both exist; only `BiquadFilter` is mapped by the
+    JUCE bridge (`juce_primitives.go`). `FilterNode` has no caller outside
+    its own test. Dedup decision (merge, delete, or keep as alternate
+    topology) is a real cleanup, not a wording fix.
 - [ ] **First external consumer.** The README promises "no single consumer";
   nothing outside this repo has imported it yet. A real consumer (BQt
   re-import, a host app, or a test harness) is the honest test of the

@@ -30,6 +30,22 @@ All notable changes to OmniAudio. Versions are owned by `VERSION.md`.
   correctly emit only on change, but the integration tests never reset the
   singleton's state, so runs 2+ timed out waiting for signals that never
   fired. Tests now reset `source` / `BPM` / `currentDevice` at start.
+- **2026-12-19 gap-extraction pass 2: `BiquadFilter` was not a biquad.**
+  `ProcessBlock` fed *inputs* back instead of outputs, had no `b0` term, and
+  used `b1` for both the direct and delayed path (an FIR masquerading as a
+  biquad). `SetType` / `SetCutoff` / `SetResonance` never recomputed
+  coefficients (silent DSP no-ops), `SetLowPass` used a non-RBJ `b1`, and
+  `NewBiquadFilter` shipped `a0=0` so the first `Process` divided by zero.
+  Now an RBJ-cookbook biquad in Direct Form I with normalized coefficients,
+  a seeded constructor, and recomputation from every setter. Regression tests
+  pin type/cutoff/resonance recomputation, DC blocking, high-frequency
+  attenuation, and state continuity across split `ProcessBlock` calls.
+- **2026-12-19 gap-extraction pass 2: false claims in `spatial_audio.go`
+  and `cluster.go`.** `PlaySpatialClick` / `PlaySpatialNotification` logged
+  "Playing" while only computing pan and emitting a signal; `DistributeDSPTask`
+  logged "offloaded to Mesh Cluster" while `Broadcast` silently drops the
+  payload at zero peers. Logs now state signal-only intent and report the
+  actual peer count.
 
 ### Added
 

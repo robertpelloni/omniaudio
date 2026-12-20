@@ -108,6 +108,12 @@ All notable changes to OmniAudio. Versions are owned by `VERSION.md`.
   fixes (import ordering, struct field alignment, single-line `if`
   expansion) in 12 files; the remaining 19 were pure line-ending.
   `gofmt -l` is now clean. CI now enforces it (`test -z "$(gofmt -l .)"`).
+- **2026-12-20 gap-extraction pass 11: test-coverage gaps closed.** Coverage
+  profile showed five public methods at 0%: `Sequencer.TickBeat` (the only
+  public sequencing method), `MasterClock.Reset`, `MeshAudioNode.Name` /
+  `Process`, `SyncVoiceToGraph`, and `JUCEProxyNode.Process`, plus the
+  `CalculatePan` invalid-width branch. Regression tests added for each;
+  root-package coverage 90.0% -> 92.1%.
 
 ### Added
 

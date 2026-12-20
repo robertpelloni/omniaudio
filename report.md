@@ -652,3 +652,18 @@ thread on Edge CDP at cycle start.
 **Tier allocation this cycle:** Tier 3 baseline (compatibility check +
 tooling hygiene so gofmt is a real signal), Tier 2 docs sync
 (CHANGELOG/report).
+
+## 16. Builder-loop cycle (v3) - gap-extraction pass 11: test-coverage gaps (2026-12-20)
+
+**Delta (verified).** Coverage profile (`go test -coverprofile`) found five
+public methods at 0% plus one uncovered branch. Tests added for each:
+`Sequencer.TickBeat` (the only public sequencing method - a real gap),
+`MasterClock.Reset`, `MeshAudioNode.Name` / `Process`, `SyncVoiceToGraph`,
+`JUCEProxyNode.Process`, and `CalculatePan` with a zero/negative
+`screenWidth`. Root-package coverage 90.0% -> 92.1%; `signal/` unchanged
+at 96.8%. Gate green (`go test -race ./... -count=2`). Committed
+`c731477`.
+
+**Status.** Remaining architectural gaps (per-link buffer routing,
+transport-driven sequencing) still gated on Muse.ai consensus or Robert's
+waiver. No Muse.ai tab present.

@@ -65,3 +65,28 @@ func TestSequencer_IsPlayingChanged(t *testing.T) {
 		t.Fatal("Timeout waiting for IsPlayingChanged signal (Stop)")
 	}
 }
+
+func TestSequencerTickBeat(t *testing.T) {
+	signal.GetEventLoop().Stop()
+	go signal.GetEventLoop().Run()
+	defer signal.GetEventLoop().Stop()
+
+	seq := NewSequencer()
+	done := make(chan struct{}, 1)
+
+	seq.Beat.Connect(func(args ...interface{}) {
+		select {
+		case done <- struct{}{}:
+		default:
+		}
+	})
+
+	seq.TickBeat()
+
+	select {
+	case <-done:
+		// Beat emitted as expected.
+	case <-time.After(1 * time.Second):
+		t.Fatal("Timeout waiting for Beat signal from TickBeat")
+	}
+}

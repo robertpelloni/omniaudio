@@ -85,3 +85,26 @@ func TestMasterClockEventLoopIntegration(t *testing.T) {
 		t.Fatal("Timeout waiting for MasterClock signals via EventLoop")
 	}
 }
+
+func TestMasterClockReset(t *testing.T) {
+	mc := GetMasterClock()
+
+	// Reset is currently a no-op placeholder (timing state lives in the
+	// Start goroutine's locals). Contract: safe to call, changes nothing.
+	mc.mu.Lock()
+	mc.BPM = 120.0
+	mc.IsRunning = false
+	mc.mu.Unlock()
+
+	mc.Reset()
+
+	mc.mu.Lock()
+	bpm, running := mc.BPM, mc.IsRunning
+	mc.mu.Unlock()
+	if bpm != 120.0 {
+		t.Errorf("Reset changed BPM: got %f", bpm)
+	}
+	if running {
+		t.Error("Reset unexpectedly marked the clock as running")
+	}
+}

@@ -65,3 +65,10 @@ func TestJUCEMapping(t *testing.T) {
 		t.Errorf("Expected 'CustomProcessor' to be of type *JUCEProxyNode, got %T", proxyNode)
 	}
 }
+
+func TestJUCEProxyNodeProcess(t *testing.T) {
+	p := &JUCEProxyNode{name: "CustomProcessor"}
+	// Process is an intentional no-op (FFI/CGO barrier not implemented).
+	// Contract: must accept a buffer without panicking.
+	p.Process([]float32{0.1, -0.2, 0.3})
+}

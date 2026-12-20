@@ -27,6 +27,22 @@ func TestSpatialAudioPanCalculation(t *testing.T) {
 	}
 }
 
+func TestSpatialAudioPanInvalidWidth(t *testing.T) {
+	sa := GetSpatialAudio()
+	sa.SetScreenWidth(0.0)
+	if pan := sa.CalculatePan(500.0); pan != 0.0 {
+		t.Errorf("Width 0: expected pan 0.0, got %f", pan)
+	}
+
+	sa.SetScreenWidth(-10.0)
+	if pan := sa.CalculatePan(500.0); pan != 0.0 {
+		t.Errorf("Negative width: expected pan 0.0, got %f", pan)
+	}
+
+	// Restore default so later tests are not affected.
+	sa.SetScreenWidth(1920.0)
+}
+
 func TestSpatialAudioEventLoopIntegration(t *testing.T) {
 	el := signal.GetEventLoop()
 	go el.Run()

@@ -9,9 +9,9 @@ import (
 	signal "github.com/robertpelloni/omniaudio/signal"
 )
 
-// Synthesizer is the Go-native implementation of OmniSynthesizer.
-// It conforms to the AudioNode interface and manages polyphony and basic synthesis.
-type Voice struct {
+// voice is the internal per-note state held by Synthesizer. Unexported:
+// no API exposes it, so it is not part of the public surface.
+type voice struct {
 	channel  int
 	note     int
 	velocity float32
@@ -29,10 +29,12 @@ type voiceKey struct {
 	note    int
 }
 
+// Synthesizer is the Go-native implementation of OmniSynthesizer.
+// It conforms to the AudioNode interface and manages polyphony and basic synthesis.
 type Synthesizer struct {
 	mu               sync.Mutex
 	polyphony        int
-	activeNotes      map[voiceKey]*Voice
+	activeNotes      map[voiceKey]*voice
 	nextSeq          uint64
 	sampleRate       float64
 	PolyphonyChanged *signal.Signal
@@ -42,7 +44,7 @@ type Synthesizer struct {
 func NewSynthesizer() *Synthesizer {
 	return &Synthesizer{
 		polyphony:        8,
-		activeNotes:      make(map[voiceKey]*Voice),
+		activeNotes:      make(map[voiceKey]*voice),
 		sampleRate:       44100.0,
 		PolyphonyChanged: signal.NewSignal("PolyphonyChanged"),
 	}
@@ -110,7 +112,7 @@ func (s *Synthesizer) NoteOn(channel, note, velocity int) {
 	}
 
 	s.nextSeq++
-	s.activeNotes[key] = &Voice{
+	s.activeNotes[key] = &voice{
 		channel:  channel,
 		note:     note,
 		velocity: float32(velocity) / 127.0,
@@ -173,7 +175,7 @@ func (s *Synthesizer) Process(buffer []float32) {
 		}
 		return keys[i].note < keys[j].note
 	})
-	voices := make([]*Voice, len(keys))
+	voices := make([]*voice, len(keys))
 	for i, k := range keys {
 		voices[i] = s.activeNotes[k]
 	}

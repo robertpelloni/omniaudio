@@ -89,6 +89,11 @@ All notable changes to OmniAudio. Versions are owned by `VERSION.md`.
   `TestEventLoopStopWaitsForRunExit` pins the contract.
   `TestSignalEmission` also relied on a prior test's leftover running loop;
   it now starts its own.
+- **2026-12-20 gap-extraction pass 8: API surface cleanup.** Exported names
+  reviewed for accidental surface area. `Voice` unexported (was exported but
+  purely internal to `Synthesizer`); `DSPTask` deleted (exported struct with
+  zero call sites). Remaining JUCE naming in `juce_primitives.go` is a
+  deliberate alias-story pivot, parked in `IDEAS.md`.
 
 ### Added
 

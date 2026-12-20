@@ -113,9 +113,11 @@ Immediate tasks and bug fixes. Long-horizon milestones live in `ROADMAP.md`.
 
 ## Tier 3 — Long-Horizon
 
-- [ ] **API freeze review.** Before v1.0, review exported names in the root
-  package and `signal/` for accidental surface area. `juce_primitives.go`
-  naming (JUCE-modelled DSP) may want a generic alias story — see `IDEAS.md`.
+- [x] **API freeze review** (pass 8, 2026-12-20). Exported names in the root
+  package and `signal/` reviewed for accidental surface area. Fixed:
+  `Voice` unexported (was exported but purely internal to `synthesizer.go`);
+  `DSPTask` deleted (exported, zero call sites). Remaining JUCE naming
+  (`juce_primitives.go`) is a deliberate alias-story pivot — see `IDEAS.md`.
 - [x] **Race-detector soak.** `go test -race ./...` run 2026-12-19 (found and
   fixed one race; `-race -count=3` green after fixes). Wired into CI so it
   runs on every push.

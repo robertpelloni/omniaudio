@@ -5,11 +5,6 @@ import (
 	net "github.com/robertpelloni/omnimesh"
 )
 
-type DSPTask struct {
-	NodeID string
-	Buffer []float32
-}
-
 // DistributeDSPTask hands a heavy audio node to the mesh Broadcast fan-out.
 // Delivery is best-effort: Broadcast writes only to currently connected peers,
 // so with zero peers the payload is dropped (logged as such below).

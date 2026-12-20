@@ -544,3 +544,43 @@ directive section 2).
 **Tier allocation this cycle:** Tier 1 gap closure (behavioral walk + race
 fix + test fragility fix), Tier 2 docs sync (CHANGELOG/TODO/report),
 Tier 3 no new spike.
+
+## 13. Builder-loop cycle (v3) - gap-extraction pass 8: API surface cleanup (2026-12-20)
+
+**What changed (verified):** exported names in the root package and
+`signal/` reviewed for accidental surface area. Two fixes landed.
+
+- **`Voice` unexported to `voice`** (`synthesizer.go`). Exported type with
+  zero external call sites -- only `Synthesizer` used it internally
+  (`activeNotes` map value, `NoteOn`/`Process`). No exported method returns
+  it. Now `voice` (unexported) with a comment stating why.
+- **`DSPTask` deleted** (`cluster.go`). Exported struct with zero call
+  sites anywhere in the codebase. `DistributeDSPTask` takes `(nodeID string,
+  buffer []float32)`, not a `DSPTask`. Dead exported code.
+- **`signal/` surface is clean** (verified via `go doc -all`): `EventLoop`,
+  `Signal`, `NewSignal`, `GetEventLoop` -- all intentional.
+- **`JUCEAudioGraphAdapter` / `JUCEProxyNode` naming** is a deliberate
+  alias-story pivot already parked in `IDEAS.md`; not accidental surface
+  area. Not renamed this pass.
+- **`FilterType` / `LowPass` / `HighPass` / `BandPass`** are legitimately
+  exported (consumers need them for `BiquadFilter.SetType`).
+
+**Claims discipline:** the review used `go doc -all` as the authoritative
+exported-surface listing, then grep-verified each suspicious name for
+call sites. `Voice` and `DSPTask` had zero external callers (verified).
+No behavior change -- purely visibility/dead-code cleanup.
+
+**Gate (verified):** `go build ./...` + `go vet ./...` clean;
+`go test -race ./... -count=2` -> ok omniaudio 2.190s / ok omniaudio/signal
+1.229s.
+
+**Gaps still open (architectural, in `TODO.md` / `ROADMAP.md` M4):**
+per-link buffer routing / fan-in mixing; transport-driven sequencing
+(needs a disconnectable `Signal` or a transport owner). Both need the
+Muse.ai consensus gate. Edge CDP had no Muse.ai tab at cycle start --
+gate not run (thread context unverifiable per directive section 2).
+
+**Tier allocation this cycle:** Tier 3 baseline (API freeze review --
+cleanup work so far-off initiative stays warm), Tier 2 docs sync
+(CHANGELOG/TODO/report), Tier 1 no new gap (remaining gaps are
+architecture-gated).

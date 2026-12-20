@@ -23,7 +23,7 @@ Docs parity (`VERSION.md` / `CHANGELOG.md` / `TODO.md` / `ROADMAP.md` /
 build/vet/test (`.github/workflows/ci.yml`), and three behavioral
 gap-extraction passes over all 13 engine surfaces (`audio_graph`,
 `voice_engine`, `midi_handler`, `audio_player`, `mesh_bridge`, `midi_mesh`,
-`sequencer`, `spatial_audio`, `dsp_math`, `dsp_filters`, `cluster.go`,
+`sequencer`, `spatial_audio`, `dsp_filters`, `cluster.go`,
 `master_clock`, `synthesizer`). The repo's claims now match its code:
 I/O boundaries are labeled as state machines, `Connect` drives real
 processing order, the biquad is a real RBJ biquad, and synthesizer voices
@@ -56,9 +56,6 @@ Known architectural gaps carried from the 2026-12-19 gap extraction
   disconnectable signal or a transport owner (`Signal.Connect` currently
   has no `Disconnect`, so auto-subscription would couple every Sequencer to
   the process-wide clock permanently).
-- **Filter topology dedup.** `dsp_math.FilterNode` (TPT) and
-  `dsp_filters.BiquadFilter` (RBJ) both exist; only the biquad is mapped by
-  the JUCE bridge. Pick one or keep both as named topologies.
 
 ## Non-goals
 

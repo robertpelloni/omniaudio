@@ -20,10 +20,20 @@ a champion and a consumer before it moves to `ROADMAP.md` / `TODO.md`.
 
 ## Graph & DSP
 
+- **TPT state-variable filter as a second topology.** A Zavalishin TPT SVF
+  (the deleted `FilterNode`, last seen at `111a43e` in `dsp_math.go`) is a
+  genuinely different filter from the RBJ biquad in `dsp_filters.go`:
+  topology-preserving transform, cheap coefficient update (`g = tan(w/2)`,
+  no full RBJ recompute), and it stays well-behaved under aggressive
+  modulation. Worth adding back as a named node (`OmniTPTFilter`, clearly
+  distinct from `OmniFilter`) if a consumer needs modulated cutoff. It was
+  removed 2026-12-19 only because nothing called it and its name read like a
+  variant of the same filter. Bring it back with real attenuation tests and
+  a mutex, not the weak "buffer changed" assertion it had.
 - **Node presets / graph serialization.** Save/load a graph as JSON so hosts
   can ship patch libraries. Needs a versioned schema from day one.
-- **SIMD / assembly paths for the hot loops** in `dsp_math.go` /
-  `dsp_filters.go` behind `//go:build` tags, scalar fallback always present.
+- **SIMD / assembly paths for the hot loops** in `dsp_filters.go` behind
+  `//go:build` tags, scalar fallback always present.
   Measure first; only optimize what a benchmark shows is hot.
 
 ## Signal / event loop

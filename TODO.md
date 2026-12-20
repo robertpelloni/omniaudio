@@ -55,12 +55,20 @@ Immediate tasks and bug fixes. Long-horizon milestones live in `ROADMAP.md`.
     Also fixed: velocity-0 `NoteOn` is a NoteOff per MIDI convention
     (previously started a zero-velocity voice); polyphony 0 accepts no
     voices (previously the steal-from-empty path would have inserted one).
+  - **[FIXED]** Duplicate filter implementations (pass 5, 2026-12-19):
+    `dsp_math.FilterNode` (TPT SVF, "OmniFilter-Go") had no caller outside
+    its own test and its name read like a variant of `BiquadFilter`
+    ("OmniFilter"), the RBJ biquad the JUCE bridge actually maps. Deleted
+    `dsp_math.go` / `dsp_math_test.go`; the TPT topology is real DSP value
+    and is parked in `IDEAS.md` (bring back as `OmniTPTFilter` if a consumer
+    needs modulated cutoff).
   - **[NOTED]** `Signal.Emit` posts to the **global** EventLoop; tests share
     one loop via `GetEventLoop()`. Structural fix (per-host loop injection)
     parked in `IDEAS.md`. Not blocking: tests pass with the state resets.
-  - **All surfaces walked behaviorally** as of 2026-12-19 pass 3:
+  - **All surfaces walked behaviorally** as of 2026-12-19 pass 3
+    (`dsp_math.go` since deleted in pass 5):
     `audio_graph`, `voice_engine`, `midi_handler`, `audio_player`,
-    `mesh_bridge`, `midi_mesh`, `sequencer`, `spatial_audio`, `dsp_math`,
+    `mesh_bridge`, `midi_mesh`, `sequencer`, `spatial_audio`,
     `dsp_filters`, `cluster.go`, `master_clock`, `synthesizer`.
   - **Gap: per-link buffer routing.** `Connect` defines processing *order*
     only; every node sees the same shared buffer in sequence. True
@@ -73,12 +81,6 @@ Immediate tasks and bug fixes. Long-horizon milestones live in `ROADMAP.md`.
     has no `Disconnect`, so an auto-subscription would couple every
     `Sequencer` to the process-wide clock permanently. Needs a transport
     owner or a disconnectable signal. Long-horizon: `ROADMAP.md`.
-  - **Gap: duplicate filter implementations.** `dsp_math.FilterNode` (TPT
-    state-variable, "OmniFilter-Go") and `dsp_filters.BiquadFilter` (RBJ
-    biquad, "OmniFilter") both exist; only `BiquadFilter` is mapped by the
-    JUCE bridge (`juce_primitives.go`). `FilterNode` has no caller outside
-    its own test. Dedup decision (merge, delete, or keep as alternate
-    topology) is a real cleanup, not a wording fix.
 - [ ] **First external consumer.** The README promises "no single consumer";
   nothing outside this repo has imported it yet. A real consumer (BQt
   re-import, a host app, or a test harness) is the honest test of the

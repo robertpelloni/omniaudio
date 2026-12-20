@@ -65,6 +65,14 @@ All notable changes to OmniAudio. Versions are owned by `VERSION.md`.
   polyphony 0 now accepts no voices (previously the steal-from-empty path
   would have inserted one). Regression tests cover steal-oldest,
   retrigger-does-not-steal, velocity-0-as-NoteOff, and zero polyphony.
+- **2026-12-19 gap-extraction pass 5: removed dead duplicate filter.**
+  `dsp_math.FilterNode` (TPT state-variable, "OmniFilter-Go") had no
+  caller outside its own test, and its name read like a variant of
+  `dsp_filters.BiquadFilter` ("OmniFilter"), the RBJ biquad the JUCE bridge
+  actually maps. Both files deleted. The TPT topology is genuinely
+  different DSP (topology-preserving transform, cheap coefficient update,
+  safe under modulation) and is parked in `IDEAS.md` to return as
+  `OmniTPTFilter` if a consumer needs it.
 
 ### Added
 

@@ -18,7 +18,7 @@ cycle start (`206dbea` = `origin/main`).
 | **Singleton state leak fixed** in 3 integration tests | `go test -count=3` pre-existing failure (confirmed on stashed original tree: `TestAudioPlayerEventLoopIntegration`, `TestMasterClockEventLoopIntegration` timeout). Root cause: `SetSource`/`SetBpm`/`SetCurrentDevice` only emit on change (correct), but tests never reset singleton state, so run 2+ waited forever. Reset `source`/`BPM`/`currentDevice` at test start. |
 | **CI landed** | `.github/workflows/ci.yml` — build, vet, `go test -race -count=2 ./...` on push/PR. |
 | **Governance docs landed** | `VISION.md`, `DEPLOY.md`, `IDEAS.md` written. `DEPLOY.md` states honestly this is a library, not a service. |
-| **Gap-extraction first pass** | Recorded in `TODO.md`. Findings above are the verified part; `audio_graph`/`sequencer`/`spatial_audio`/`voice_engine`/`dsp_*`/mesh surfaces not yet walked. Per-host EventLoop injection parked in `IDEAS.md`. |
+| **Gap-extraction first pass** | Recorded in `TODO.md`. Findings above are the verified part; `audio_graph`/`sequencer`/`spatial_audio`/`voice_engine`/`dsp_*`/mesh surfaces not yet walked *(as of this cycle — all surfaces were later walked in §7–§10)*. Per-host EventLoop injection parked in `IDEAS.md`. |
 
 ### What was proven
 
@@ -427,3 +427,41 @@ dedup (`FilterNode` TPT vs `BiquadFilter` RBJ).
 **Tier allocation this cycle:** Tier 1 feature work (voice stealing + MIDI
 conformance, four regression tests), Tier 2 docs sync (CHANGELOG/TODO/
 ROADMAP/report), Tier 3 no new spike.
+
+## 10. Builder-loop cycle (v3) - gap-extraction pass 5: filter dedup (2026-12-19)
+
+Cleanup off the recorded gap list. Tree was clean at `111a43e` (in sync
+with origin) before this pass.
+
+**Resolved (verified):**
+
+1. **Duplicate filter implementations (P2, FIXED by deletion).**
+   `dsp_math.FilterNode` (TPT state-variable, `Name()` returned
+   "OmniFilter-Go") had no caller anywhere outside `dsp_math_test.go`
+   (grep-verified over `*.go`). `dsp_filters.BiquadFilter` (RBJ biquad,
+   "OmniFilter") is the one the JUCE bridge maps and the one with real
+   regression tests after pass 2. The TPT node's name read like a variant
+   of the same filter, and it carried no mutex, so it was racy if anyone
+   ever added it to a graph. Deleted `dsp_math.go` and `dsp_math_test.go`.
+
+   Note on the decision: the two are genuinely different topologies, so
+   this is not "merging duplicates" in the sense of collapsing equivalent
+   code - it is removing an unused abstraction whose presence was actively
+   confusing (two nodes named like one filter). The TPT SVF has real DSP
+   value (topology-preserving transform, cheap coefficient update, safe
+   under aggressive cutoff modulation), so it is parked in `IDEAS.md` with
+   the conditions to bring it back properly: name it `OmniTPTFilter`, give
+   it real attenuation tests rather than a "buffer changed" assertion, and
+   add a mutex.
+
+**Gaps still open (architectural, in `TODO.md` / `ROADMAP.md` M4):**
+per-link buffer routing / fan-in mixing; transport-driven sequencing
+(needs a disconnectable `Signal` or a transport owner).
+
+**Gate (verified):** `go build ./...` + `go vet ./...` clean;
+`go test -race ./... -count=2` -> ok omniaudio 2.680s / ok omniaudio/signal
+1.299s.
+
+**Tier allocation this cycle:** Tier 1 gap closure (dead abstraction
+removed, IDEAS.md carries the salvageable half), Tier 2 docs sync
+(CHANGELOG/TODO/ROADMAP/IDEAS/report), Tier 3 no new spike.

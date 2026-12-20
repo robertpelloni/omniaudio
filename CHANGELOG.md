@@ -73,6 +73,13 @@ All notable changes to OmniAudio. Versions are owned by `VERSION.md`.
   different DSP (topology-preserving transform, cheap coefficient update,
   safe under modulation) and is parked in `IDEAS.md` to return as
   `OmniTPTFilter` if a consumer needs it.
+- **2026-12-19 gap-extraction pass 6: `spatial_audio.go` dead `y` and
+  `screenHeight`.** `CalculatePan(x, y)` accepted `y` but never read it —
+  stereo pan is purely horizontal — and `screenHeight` was stored by
+  `SetScreenDimensions` but never read anywhere. Removed the dead parameter
+  and field: `CalculatePan(x float64)`, `SetScreenWidth(width float64)`,
+  and the `PlaySpatialClick` / `PlaySpatialNotification` APIs drop `y`.
+  Screen coordinates are now honest about what the engine actually uses.
 
 ### Added
 

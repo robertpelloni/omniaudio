@@ -465,3 +465,40 @@ per-link buffer routing / fan-in mixing; transport-driven sequencing
 **Tier allocation this cycle:** Tier 1 gap closure (dead abstraction
 removed, IDEAS.md carries the salvageable half), Tier 2 docs sync
 (CHANGELOG/TODO/ROADMAP/IDEAS/report), Tier 3 no new spike.
+
+## 11. Builder-loop cycle (v3) - gap-extraction pass 6: spatial dead code (2026-12-19)
+
+**What changed (verified):** `spatial_audio.go` and `spatial_audio_test.go`
+dead `y` parameter and `screenHeight` field removed.
+
+- `CalculatePan(x, y float64)` accepted `y` but never read it — stereo pan
+  is purely horizontal (x maps 0..screenWidth to -1..+1). Signature is now
+  `CalculatePan(x float64) float32`.
+- `screenHeight` was stored by `SetScreenDimensions(width, height)` but
+  never read anywhere in the engine. Removed; the setter is now
+  `SetScreenWidth(width float64)`.
+- `PlaySpatialClick` / `PlaySpatialNotification` dropped `y` from their
+  signatures — it was only forwarded to `CalculatePan`, which ignored it,
+  and it was never emitted on the signal payloads.
+- Tests updated to the new signatures. No behavior change: pan values are
+  identical at every x.
+
+**Claims discipline:** this is a dead-code removal, not a DSP change. Pan
+output is bit-identical. The `y` coordinate is no longer accepted, so a
+caller that has a 2D screen event must not pass it — the API now says
+plainly what the engine uses.
+
+**Gate (verified):** `go build ./...` + `go vet ./...` clean;
+`go test -race ./... -count=2` -> ok omniaudio 2.783s / ok omniaudio/signal
+1.264s.
+
+**Gaps still open (architectural, in `TODO.md` / `ROADMAP.md` M4):**
+per-link buffer routing / fan-in mixing; transport-driven sequencing
+(needs a disconnectable `Signal` or a transport owner). Both need the
+Muse.ai consensus gate before implementation. The Muse.ai tab on Edge CDP
+is "(6) Chat - Bobbi" with no omniaudio thread marker — consensus gate
+cannot be verified against the correct thread and is therefore not run.
+
+**Tier allocation this cycle:** Tier 1 gap closure (dead parameter +
+dead field removed), Tier 2 docs sync (CHANGELOG/TODO/report), Tier 3 no
+new spike.

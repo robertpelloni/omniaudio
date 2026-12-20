@@ -62,6 +62,12 @@ Immediate tasks and bug fixes. Long-horizon milestones live in `ROADMAP.md`.
     `dsp_math.go` / `dsp_math_test.go`; the TPT topology is real DSP value
     and is parked in `IDEAS.md` (bring back as `OmniTPTFilter` if a consumer
     needs modulated cutoff).
+  - **[FIXED]** `spatial_audio.go` dead `y` parameter and `screenHeight`
+    field (pass 6, 2026-12-19): `CalculatePan(x, y)` ignored `y` (pan is
+    purely horizontal) and `screenHeight` was set but never read. Removed
+    both: `CalculatePan(x float64)`, `SetScreenWidth(width float64)`, and
+    the Play APIs drop `y`. Screen coordinates are now honest about what
+    the engine actually uses.
   - **[NOTED]** `Signal.Emit` posts to the **global** EventLoop; tests share
     one loop via `GetEventLoop()`. Structural fix (per-host loop injection)
     parked in `IDEAS.md`. Not blocking: tests pass with the state resets.

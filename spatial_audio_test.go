@@ -9,20 +9,20 @@ import (
 
 func TestSpatialAudioPanCalculation(t *testing.T) {
 	sa := GetSpatialAudio()
-	sa.SetScreenDimensions(1000.0, 1000.0)
+	sa.SetScreenWidth(1000.0)
 
 	// Left edge should be -1.0
-	if pan := sa.CalculatePan(0.0, 500.0); pan != -1.0 {
+	if pan := sa.CalculatePan(0.0); pan != -1.0 {
 		t.Errorf("Expected pan -1.0, got %f", pan)
 	}
 
 	// Right edge should be 1.0
-	if pan := sa.CalculatePan(1000.0, 500.0); pan != 1.0 {
+	if pan := sa.CalculatePan(1000.0); pan != 1.0 {
 		t.Errorf("Expected pan 1.0, got %f", pan)
 	}
 
 	// Center should be 0.0
-	if pan := sa.CalculatePan(500.0, 500.0); pan != 0.0 {
+	if pan := sa.CalculatePan(500.0); pan != 0.0 {
 		t.Errorf("Expected pan 0.0, got %f", pan)
 	}
 }
@@ -33,7 +33,7 @@ func TestSpatialAudioEventLoopIntegration(t *testing.T) {
 	defer el.Stop()
 
 	sa := GetSpatialAudio()
-	sa.SetScreenDimensions(1000.0, 1000.0)
+	sa.SetScreenWidth(1000.0)
 
 	// Reset signals to prevent singleton pollution
 	sa.PlayClick = signal.NewSignal("PlaySpatialClick")
@@ -63,8 +63,8 @@ func TestSpatialAudioEventLoopIntegration(t *testing.T) {
 		}
 	})
 
-	sa.PlaySpatialClick("mouse1", 0.0, 500.0, 1.0)
-	sa.PlaySpatialNotification("mouse1", 1000.0, 500.0, "beep.wav")
+	sa.PlaySpatialClick("mouse1", 0.0, 1.0)
+	sa.PlaySpatialNotification("mouse1", 1000.0, "beep.wav")
 
 	done := make(chan struct{})
 	go func() {

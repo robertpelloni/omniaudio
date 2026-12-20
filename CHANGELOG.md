@@ -101,6 +101,13 @@ All notable changes to OmniAudio. Versions are owned by `VERSION.md`.
   `Disconnect(id)` removes that listener for future emits. Backward-
   compatible: existing `Connect` call sites can ignore the return value.
   Regression test `TestSignalDisconnect` pins the contract.
+- **2026-12-20 gap-extraction pass 10: gofmt + line-ending normalization.**
+  `gofmt -l` flagged 31 of 34 Go files: `core.autocrlf=true` checked out
+  CRLF, which gofmt rejects. `.gitattributes` now pins `*.go text eol=lf`
+  (matching Go tooling conventions). `gofmt -w` applied real formatting
+  fixes (import ordering, struct field alignment, single-line `if`
+  expansion) in 12 files; the remaining 19 were pure line-ending.
+  `gofmt -l` is now clean.
 
 ### Added
 

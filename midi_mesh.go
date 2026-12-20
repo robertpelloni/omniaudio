@@ -1,8 +1,8 @@
 package audio
 
 import (
-	"log"
 	net "github.com/robertpelloni/omnimesh"
+	"log"
 )
 
 type MidiCommand struct {

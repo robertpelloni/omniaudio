@@ -8,13 +8,13 @@ import (
 
 // Sequencer represents the native Go port of OmniSequencer.
 type Sequencer struct {
-	mu          sync.Mutex
-	isPlaying   bool
-	bpm         float64
+	mu        sync.Mutex
+	isPlaying bool
+	bpm       float64
 
-	BpmChanged        *signal.Signal
-	IsPlayingChanged  *signal.Signal
-	Beat              *signal.Signal
+	BpmChanged       *signal.Signal
+	IsPlayingChanged *signal.Signal
+	Beat             *signal.Signal
 }
 
 func NewSequencer() *Sequencer {

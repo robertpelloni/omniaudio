@@ -1,10 +1,10 @@
 package audio
 
 import (
+	signal "github.com/robertpelloni/omniaudio/signal"
 	"sync"
 	"testing"
 	"time"
-	signal "github.com/robertpelloni/omniaudio/signal"
 )
 
 func TestAudioGraphEventLoopIntegration(t *testing.T) {

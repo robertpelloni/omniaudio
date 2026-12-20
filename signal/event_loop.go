@@ -8,12 +8,12 @@ import (
 // EventLoop synchronizes and processes generic tasks and events
 // for the OmniAudio engine (a generic queued task loop).
 type EventLoop struct {
-	mu     sync.Mutex
-	queue  []func()
-	quit   chan struct{}
-	wakeup chan struct{}
+	mu      sync.Mutex
+	queue   []func()
+	quit    chan struct{}
+	wakeup  chan struct{}
 	running bool
-	done   chan struct{} // closed when Run() exits
+	done    chan struct{} // closed when Run() exits
 }
 
 var (

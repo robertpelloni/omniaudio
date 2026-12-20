@@ -1,18 +1,18 @@
 package audio
 
 import (
+	signal "github.com/robertpelloni/omniaudio/signal"
 	"log"
 	"sync"
 	"time"
-	signal "github.com/robertpelloni/omniaudio/signal"
 )
 
 type MasterClock struct {
-	mu               sync.Mutex
-	BPM              float64
-	IsRunning        bool
-	TickChan         chan int
-	stopSignal       chan struct{}
+	mu         sync.Mutex
+	BPM        float64
+	IsRunning  bool
+	TickChan   chan int
+	stopSignal chan struct{}
 
 	BpmChanged       *signal.Signal
 	IsRunningChanged *signal.Signal
@@ -62,7 +62,10 @@ func (mc *MasterClock) Reset() {
 // Start begins the Go-native high-priority timing loop.
 func (mc *MasterClock) Start() {
 	mc.mu.Lock()
-	if mc.IsRunning { mc.mu.Unlock(); return }
+	if mc.IsRunning {
+		mc.mu.Unlock()
+		return
+	}
 	mc.IsRunning = true
 	mc.stopSignal = make(chan struct{})
 	mc.mu.Unlock()

@@ -619,3 +619,36 @@ gate. No omniaudio thread on Edge CDP at cycle start.
 
 **Tier allocation this cycle:** Tier 3 baseline (architectural hook that
 unblocks a Tier 1 gap), Tier 2 docs sync (CHANGELOG/TODO/ROADMAP/report).
+
+## 15. Builder-loop cycle (v3) - gap-extraction pass 10: gofmt + line endings (2026-12-20)
+
+**What changed (verified):** `gofmt -l` flagged 31 of 34 Go files. Root
+cause was `core.autocrlf=true` checking out CRLF line endings, which gofmt
+rejects. Two fixes landed.
+
+- **`.gitattributes` gains `*.go text eol=lf`** — Go tooling (gofmt, gopls)
+  expects LF. Without this, every Windows checkout produced CRLF and
+  `gofmt -l` was noise rather than signal.
+- **`gofmt -w` applied across the tree.** 12 files had real formatting
+  fixes (import ordering, struct field alignment, single-line `if`
+  expansion); 19 were pure line-ending normalization. `gofmt -l` is now
+  clean (verified zero output).
+
+**Claims discipline:** the diff looks large at first glance but `git diff
+--stat` confirms 32 insertions / 29 deletions across 12 files — the real
+formatting delta is small. The line-ending change is invisible in content
+diffs because the git index already stored LF (autocrlf converted at add
+time); only the working tree was CRLF.
+
+**Gate (verified):** `go build ./...` + `go vet ./...` clean;
+`go test -race ./... -count=2` -> ok omniaudio 2.378s / ok omniaudio/signal
+3.676s. `gofmt -l .` returns empty (verified).
+
+**Gaps still open (architectural):** per-link buffer routing; transport-
+driven sequencing (has Signal.Disconnect; remaining choice is transport
+owner vs. auto-wire). Both need the Muse.ai consensus gate. No omniaudio
+thread on Edge CDP at cycle start.
+
+**Tier allocation this cycle:** Tier 3 baseline (compatibility check +
+tooling hygiene so gofmt is a real signal), Tier 2 docs sync
+(CHANGELOG/report).

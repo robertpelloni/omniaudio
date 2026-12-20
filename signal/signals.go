@@ -1,8 +1,8 @@
 package signal
 
 import (
-	"sync"
 	"log"
+	"sync"
 )
 
 // listenerEntry pairs a stable ID with its callback so Disconnect can

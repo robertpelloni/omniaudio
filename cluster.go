@@ -1,8 +1,8 @@
 package audio
 
 import (
-	"log"
 	net "github.com/robertpelloni/omnimesh"
+	"log"
 )
 
 // DistributeDSPTask hands a heavy audio node to the mesh Broadcast fan-out.

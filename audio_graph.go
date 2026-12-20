@@ -2,9 +2,9 @@ package audio
 
 import (
 	"fmt"
+	signal "github.com/robertpelloni/omniaudio/signal"
 	"sort"
 	"sync"
-	signal "github.com/robertpelloni/omniaudio/signal"
 )
 
 // AudioNode defines the contract for all Go-native DSP components.

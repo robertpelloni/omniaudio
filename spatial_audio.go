@@ -1,9 +1,9 @@
 package audio
 
 import (
+	signal "github.com/robertpelloni/omniaudio/signal"
 	"log"
 	"sync"
-	signal "github.com/robertpelloni/omniaudio/signal"
 )
 
 type SpatialAudio struct {
@@ -46,7 +46,7 @@ func (sa *SpatialAudio) CalculatePan(x float64) float32 {
 		return 0.0
 	}
 	// Map 0 -> -1.0 (Left), screenWidth -> 1.0 (Right)
-	return float32((x / sa.screenWidth) * 2.0 - 1.0)
+	return float32((x/sa.screenWidth)*2.0 - 1.0)
 }
 
 func (sa *SpatialAudio) PlaySpatialClick(deviceId string, x float64, volume float64) {

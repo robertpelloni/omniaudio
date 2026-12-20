@@ -1,8 +1,8 @@
 package audio
 
 import (
-	"log"
 	net "github.com/robertpelloni/omnimesh"
+	"log"
 )
 
 // MeshAudioNode represents a remote peer's voice stream in the local Go graph.
@@ -24,7 +24,7 @@ func SyncVoiceToGraph() {
 
 	// Simulation: Registering a virtual remote node for parity
 	graph.AddNode(&MeshAudioNode{PeerID: "peer_1"})
-	
+
 	// Hook P2P payloads directly to DSP buffer reassembly...
 	_ = mesh
 }

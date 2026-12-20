@@ -2,3 +2,7 @@
 # Keep prompt files LF so the pin holds on Windows checkouts (core.autocrlf=true).
 prompt-cycle.txt text eol=lf
 prompts.txt text eol=lf
+
+# Go tooling (gofmt, gopls) expects LF. Without this, core.autocrlf=true
+# checks out CRLF and gofmt -l flags every file.
+*.go text eol=lf

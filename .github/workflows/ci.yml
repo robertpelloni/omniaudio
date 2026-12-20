@@ -17,6 +17,8 @@ jobs:
         run: go build ./...
       - name: Vet
         run: go vet ./...
+      - name: Gofmt
+        run: test -z "$(gofmt -l .)"
       - name: Test
         # -race is the concurrency gate; -count=2 exercises singleton
         # reset paths that a single run can hide.

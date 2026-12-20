@@ -107,7 +107,7 @@ All notable changes to OmniAudio. Versions are owned by `VERSION.md`.
   (matching Go tooling conventions). `gofmt -w` applied real formatting
   fixes (import ordering, struct field alignment, single-line `if`
   expansion) in 12 files; the remaining 19 were pure line-ending.
-  `gofmt -l` is now clean.
+  `gofmt -l` is now clean. CI now enforces it (`test -z "$(gofmt -l .)"`).
 
 ### Added
 

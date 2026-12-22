@@ -114,6 +114,14 @@ All notable changes to OmniAudio. Versions are owned by `VERSION.md`.
   `Process`, `SyncVoiceToGraph`, and `JUCEProxyNode.Process`, plus the
   `CalculatePan` invalid-width branch. Regression tests added for each;
   root-package coverage 90.0% -> 92.1%.
+- **2026-12-20 gap-extraction pass 12: `AudioGraph` branch coverage.** Mid-range
+  coverage (50-90%) hid untested error/edge branches: `AudioGraph.Connect`
+  at 63.6% had two untested error returns (missing src/dest node), and
+  `processOrder` at 75.0% had untested cycle-fallback and stale-link skip
+  branches. `newTestGraph()` helper constructs a fresh `AudioGraph` (no
+  singleton reset hazard). Tests cover `Connect` error paths, `processOrder`
+  cycle fallback, orphan nodes, and stale links. `Connect` 63.6% -> 100%,
+  `processOrder` 75.0% -> 97.7%; root-package coverage 92.1% -> 95.1%.
 
 ### Added
 

@@ -471,21 +471,21 @@ removed, IDEAS.md carries the salvageable half), Tier 2 docs sync
 **What changed (verified):** `spatial_audio.go` and `spatial_audio_test.go`
 dead `y` parameter and `screenHeight` field removed.
 
-- `CalculatePan(x, y float64)` accepted `y` but never read it — stereo pan
+- `CalculatePan(x, y float64)` accepted `y` but never read it ï¿½ stereo pan
   is purely horizontal (x maps 0..screenWidth to -1..+1). Signature is now
   `CalculatePan(x float64) float32`.
 - `screenHeight` was stored by `SetScreenDimensions(width, height)` but
   never read anywhere in the engine. Removed; the setter is now
   `SetScreenWidth(width float64)`.
 - `PlaySpatialClick` / `PlaySpatialNotification` dropped `y` from their
-  signatures — it was only forwarded to `CalculatePan`, which ignored it,
+  signatures ï¿½ it was only forwarded to `CalculatePan`, which ignored it,
   and it was never emitted on the signal payloads.
 - Tests updated to the new signatures. No behavior change: pan values are
   identical at every x.
 
 **Claims discipline:** this is a dead-code removal, not a DSP change. Pan
 output is bit-identical. The `y` coordinate is no longer accepted, so a
-caller that has a 2D screen event must not pass it — the API now says
+caller that has a 2D screen event must not pass it ï¿½ the API now says
 plainly what the engine uses.
 
 **Gate (verified):** `go build ./...` + `go vet ./...` clean;
@@ -496,7 +496,7 @@ plainly what the engine uses.
 per-link buffer routing / fan-in mixing; transport-driven sequencing
 (needs a disconnectable `Signal` or a transport owner). Both need the
 Muse.ai consensus gate before implementation. The Muse.ai tab on Edge CDP
-is "(6) Chat - Bobbi" with no omniaudio thread marker — consensus gate
+is "(6) Chat - Bobbi" with no omniaudio thread marker ï¿½ consensus gate
 cannot be verified against the correct thread and is therefore not run.
 
 **Tier allocation this cycle:** Tier 1 gap closure (dead parameter +
@@ -516,7 +516,7 @@ behaviorally and one real race fixed.
 - **Race fixed:** `Stop()` was non-blocking. A `Stop()` + `Run()` restart
   (the exact pattern `sequencer_test.go` uses) could leave the old loop
   goroutine mid-batch while the new `Run()` started draining the same queue
-  — two goroutines executing tasks concurrently, breaking the
+  ï¿½ two goroutines executing tasks concurrently, breaking the
   serialized-execution contract. `Stop()` now waits for `Run()` to fully
   exit via a `done` channel before returning.
 - **Test fragility fixed:** `TestSignalEmission` relied on a previous test
@@ -538,7 +538,7 @@ from a posted task (documented on the method).
 per-link buffer routing / fan-in mixing; transport-driven sequencing
 (needs a disconnectable `Signal` or a transport owner). Both need the
 Muse.ai consensus gate. Edge CDP Muse.ai tab is "(6) Chat - Bobbi" with no
-omniaudio thread marker — gate not run (thread context unverifiable per
+omniaudio thread marker ï¿½ gate not run (thread context unverifiable per
 directive section 2).
 
 **Tier allocation this cycle:** Tier 1 gap closure (behavioral walk + race
@@ -595,7 +595,7 @@ needed since pass 2.
   ignore the return value are unaffected (Go discards unused returns).
 - **`Disconnect(id) bool`** removes that listener for future emits. Returns
   false for unknown/already-removed IDs (no-op). Listeners already posted
-  to the EventLoop still run — disconnect is future-facing.
+  to the EventLoop still run ï¿½ disconnect is future-facing.
 - **Internal design:** listeners are now `[]listenerEntry{id, fn}` instead
   of `[]func`, preserving deterministic emit order (no map iteration).
 - **New test:** `TestSignalDisconnect` pins that a disconnected listener
@@ -613,7 +613,7 @@ teardown) is still open and still architecture-gated.
 3.725s.
 
 **Gaps still open (architectural):** per-link buffer routing; transport-
-driven sequencing (now has the detach primitive it needs — remaining
+driven sequencing (now has the detach primitive it needs ï¿½ remaining
 choice is transport owner vs. auto-wire). Both need the Muse.ai consensus
 gate. No omniaudio thread on Edge CDP at cycle start.
 
@@ -626,7 +626,7 @@ unblocks a Tier 1 gap), Tier 2 docs sync (CHANGELOG/TODO/ROADMAP/report).
 cause was `core.autocrlf=true` checking out CRLF line endings, which gofmt
 rejects. Two fixes landed.
 
-- **`.gitattributes` gains `*.go text eol=lf`** — Go tooling (gofmt, gopls)
+- **`.gitattributes` gains `*.go text eol=lf`** ï¿½ Go tooling (gofmt, gopls)
   expects LF. Without this, every Windows checkout produced CRLF and
   `gofmt -l` was noise rather than signal.
 - **`gofmt -w` applied across the tree.** 12 files had real formatting
@@ -635,7 +635,7 @@ rejects. Two fixes landed.
   clean (verified zero output).
 
 **Claims discipline:** the diff looks large at first glance but `git diff
---stat` confirms 32 insertions / 29 deletions across 12 files — the real
+--stat` confirms 32 insertions / 29 deletions across 12 files ï¿½ the real
 formatting delta is small. The line-ending change is invisible in content
 diffs because the git index already stored LF (autocrlf converted at add
 time); only the working tree was CRLF.
@@ -663,6 +663,25 @@ public methods at 0% plus one uncovered branch. Tests added for each:
 `screenWidth`. Root-package coverage 90.0% -> 92.1%; `signal/` unchanged
 at 96.8%. Gate green (`go test -race ./... -count=2`). Committed
 `c731477`.
+
+**Status.** Remaining architectural gaps (per-link buffer routing,
+transport-driven sequencing) still gated on Muse.ai consensus or Robert's
+waiver. No Muse.ai tab present.
+
+## 17. Builder-loop cycle (v3) - gap-extraction pass 12: AudioGraph branch coverage (2026-12-20)
+
+**Delta (verified).** Mid-range coverage sweep (50-90% band) found untested
+error/edge branches that 0% hunting missed: `AudioGraph.Connect` at 63.6%
+had two untested error returns (missing src/dest node name), and
+`processOrder` at 75.0% had untested cycle-fallback, orphan, and stale-link
+skip branches. `newTestGraph()` helper constructs a fresh `AudioGraph`
+instance (maps + signal pointers, same shape as `GetAudioGraph`) avoiding the
+singleton-reset hazard. Tests: `TestAudioGraphConnectErrors`,
+`TestAudioGraphProcessOrderCycle`,
+`TestAudioGraphProcessOrderOrphansAndStaleLinks`. `Connect` 63.6% -> 100%,
+`processOrder` 75.0% -> 97.7%; root-package coverage 92.1% -> 95.1%
+(`signal/` unchanged at 96.8%). Gate green (`go test -race ./... -count=2`).
+Committed `1a0f4bc`.
 
 **Status.** Remaining architectural gaps (per-link buffer routing,
 transport-driven sequencing) still gated on Muse.ai consensus or Robert's
